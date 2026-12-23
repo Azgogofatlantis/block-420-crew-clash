@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0e091c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Block 420 Crew Clash — Stoned Chiclets Card Battler</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <!-- ==================== TITLE SCREEN ==================== -->
+    <section id="screen-title" class="screen active" aria-label="Title Screen">
+      <header class="top-utility">
+        <span class="brand-pill">STONED CHICLETS • BLOCK 420</span>
+        <button id="btn-sound-title" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+      </header>
+
+      <div class="title-hero">
+        <div class="hero-cast">
+          <img src="assets/half_baked_chef.webp" alt="Half-Baked Chef" class="hero-sprite hero-left" />
+          <img src="assets/og_kush_king.webp" alt="OG Kush King" class="hero-sprite hero-center" />
+          <img src="assets/diamond_chiclet.webp" alt="Diamond Chiclet" class="hero-sprite hero-right" />
+        </div>
+        <div class="title-badge">420 REAL CHICLETS • 63 CREWS • 5 MYTHIC 1/1s</div>
+        <h1 class="game-logo">
+          <span class="logo-top">BLOCK 420</span>
+          <span class="logo-main">CREW CLASH</span>
+        </h1>
+        <p class="title-sub">Rip glowing packs of real Stoned Chiclets, chain Crew &amp; Flavour synergies, and take down 3 Block 420 lore bosses.</p>
+      </div>
+
+      <div class="mode-cards">
+        <button id="btn-daily" class="mode-btn mode-daily" type="button">
+          <div class="mode-btn-top">
+            <span class="mode-tag">DAILY SEEDED</span>
+            <span id="daily-date-label" class="mode-date">Dec 22</span>
+          </div>
+          <div class="mode-title">Daily Draft Clash</div>
+          <div class="mode-meta">
+            <span>🔥 Streak: <strong id="stat-daily-streak">0</strong></span>
+            <span>🏆 Best: <strong id="stat-daily-best">0</strong></span>
+          </div>
+        </button>
+
+        <button id="btn-free" class="mode-btn mode-free" type="button">
+          <div class="mode-btn-top">
+            <span class="mode-tag tag-cyan">ENDLESS REPLAY</span>
+            <span class="mode-date">Fresh Packs</span>
+          </div>
+          <div class="mode-title">Free Draft Clash</div>
+          <div class="mode-meta">
+            <span>⚡ Runs: <strong id="stat-free-runs">0</strong></span>
+            <span>🏆 Best: <strong id="stat-free-best">0</strong></span>
+          </div>
+        </button>
+      </div>
+
+      <div class="trait-guide">
+        <div class="guide-item"><span class="g-ico">⚡</span><span><strong>Synergy</strong> +35%</span></div>
+        <div class="guide-item"><span class="g-ico">🛡️</span><span><strong>Aura</strong> Shield</span></div>
+        <div class="guide-item"><span class="g-ico">🐾</span><span><strong>Buddy</strong> Bonus</span></div>
+        <div class="guide-item"><span class="g-ico">😵</span><span><strong>Gag</strong> Weaken</span></div>
+      </div>
+    </section>
+
+    <!-- ==================== PACK RIP / DRAFT SCREEN ==================== -->
+    <section id="screen-pack" class="screen" aria-label="Pack Rip Screen">
+      <header class="top-utility">
+        <button id="btn-pack-home" class="pill-btn" type="button">← Home</button>
+        <span id="pack-mode-pill" class="brand-pill">DAILY DRAFT</span>
+        <button id="btn-sound-pack" class="icon-btn" type="button" aria-label="Toggle Sound">🔊</button>
+      </header>
+
+      <div class="pack-header">
+        <h2 id="pack-heading">Rip Your Squad Pack</h2>
+        <p id="pack-sub">Tap the Block 420 foil pack to reveal 5 real Stoned Chiclets.</p>
+      </div>
+
+      <!-- Foil Pack Stage (before rip) -->
+      <div id="pack-sealed-stage" class="pack-sealed-stage">
+        <button id="btn-foil-pack" class="foil-pack" type="button" aria-label="Tap to rip Block 420 foil pack">
+          <div class="foil-crimp foil-top"></div>
+          <div class="foil-body">
+            <div class="foil-sheen"></div>
+            <div class="foil-badge">SERIES 1 • 420 EDITION</div>
+            <img src="assets/og_kush_king.webp" alt="Block 420 Pack Art" class="foil-art" />
+            <div class="foil-title">BLOCK 420</div>
+            <div class="foil-subtitle">CREW CLASH PACK</div>
+            <div class="foil-cta">TAP TO RIP ⚡</div>
+          </div>
+          <div class="foil-crimp foil-bottom"></div>
+        </button>
+      </div>
+
+      <!-- Revealed Cards Grid (after rip) -->
+      <div id="pack-reveal-stage" class="pack-reveal-stage hidden">
+        <div id="pack-cards-grid" class="pack-cards-grid"></div>
+        <div class="pack-footer-actions">
+          <p id="pack-tip" class="pack-tip">Tap any Chiclet to inspect its real traits &amp; bio.</p>
+          <button id="btn-pack-continue" class="primary-cta" type="button">Enter Gauntlet — Clash! ⚔️</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BATTLE SCREEN ==================== -->
+    <section id="screen-battle" class="screen" aria-label="Battle Screen">
+      <header class="battle-hud">
+        <div class="hud-left">
+          <button id="btn-battle-home" class="icon-btn small" type="button" title="Exit to Home" aria-label="Exit to Home">✕</button>
+          <div class="stage-pills" id="stage-pills">
+            <span class="stage-dot active">1</span>
+            <span class="stage-dot">2</span>
+            <span class="stage-dot">3</span>
+          </div>
+        </div>
+        <div class="hud-score">
+          <span class="hud-label">SCORE</span>
+          <strong id="battle-score">0</strong>
+        </div>
+        <div class="hud-right">
+          <span id="battle-turn-pill" class="turn-pill">T1</span>
+          <button id="btn-sound-battle" class="icon-btn small" type="button" aria-label="Toggle Sound">🔊</button>
+        </div>
+      </header>
+
+      <!-- Boss Arena -->
+      <div id="boss-arena" class="boss-arena">
+        <div class="boss-top-row">
+          <div class="boss-identity">
+            <span id="boss-stage-label" class="boss-stage-tag">BOSS 1 OF 3</span>
+            <h2 id="boss-name" class="boss-name">Half-Baked Chef</h2>
+          </div>
+          <div id="boss-intent-pill" class="intent-pill" title="Boss next-turn action">
+            <span class="intent-icon">⚔️</span>
+            <span id="boss-intent-text">Pan Slam 18</span>
+          </div>
+        </div>
+
+        <div class="boss-hp-wrap">
+          <div class="hp-bar-track boss-track">
+            <div id="boss-hp-trail" class="hp-bar-trail"></div>
+            <div id="boss-hp-fill" class="hp-bar-fill boss-fill"></div>
+          </div>
+          <div class="hp-numbers">
+            <span id="boss-hp-text">135 / 135 HP</span>
+            <div class="status-badges">
+              <span id="boss-shield-badge" class="mini-badge badge-shield hidden">🛡️ 0</span>
+              <span id="boss-weak-badge" class="mini-badge badge-weak hidden">😵 -35%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="boss-visual-stage">
+          <div id="boss-avatar-wrap" class="boss-avatar-wrap">
+            <img id="boss-img" src="assets/half_baked_chef.webp" alt="Boss" class="boss-img" />
+          </div>
+          <div id="boss-quip" class="boss-quip">"Five more minutes and you're brownies."</div>
+          <div id="fx-layer" class="fx-layer" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- Player Squad Status & Synergy Chain -->
+      <div class="squad-bar">
+        <div class="player-hp-col">
+          <div class="squad-hp-header">
+            <span>SQUAD HP</span>
+            <strong id="player-hp-text">100 / 100</strong>
+          </div>
+          <div class="hp-bar-track player-track">
+            <div id="player-hp-fill" class="hp-bar-fill player-fill"></div>
+          </div>
+        </div>
+        <div class="squad-status-pills">
+          <div id="player-shield-pill" class="status-chip chip-shield">🛡️ <span id="player-shield-val">0</span></div>
+          <div id="chain-pill" class="status-chip chip-chain" title="Match this Crew or Flavour for +35% Synergy">⚡ <span id="chain-label">Any</span></div>
+        </div>
+      </div>
+
+      <!-- Selected Card Preview / Action Bar -->
+      <div id="action-strip" class="action-strip">
+        <div id="action-preview-text" class="action-preview-text">Tap a Chiclet card to preview or double-tap to clash!</div>
+        <div class="action-buttons">
+          <button id="btn-inspect-selected" class="inspect-mini-btn hidden" type="button" aria-label="Inspect selected Chiclet">ℹ️</button>
+          <button id="btn-clash" class="clash-cta" type="button" disabled>CLASH! ⚔️</button>
+        </div>
+      </div>
+
+      <!-- Hand of 4 Cards -->
+      <div id="hand-container" class="hand-container" aria-label="Your Hand"></div>
+    </section>
+
+    <!-- ==================== END SCREEN ==================== -->
+    <section id="screen-end" class="screen" aria-label="Run Summary">
+      <div class="end-card">
+        <div id="end-banner-badge" class="end-badge">BLOCK 420 CHAMPION</div>
+        <h2 id="end-title" class="end-title">GAUNTLET CLEARED!</h2>
+        <p id="end-subtitle" class="end-subtitle">Your squad smoked every boss on Block 420.</p>
+
+        <div class="end-stats-grid">
+          <div class="end-stat">
+            <span class="end-stat-label">TOTAL SCORE</span>
+            <strong id="end-score">0</strong>
+          </div>
+          <div class="end-stat">
+            <span class="end-stat-label">BOSSES KO'D</span>
+            <strong id="end-bosses">3 / 3</strong>
+          </div>
+          <div class="end-stat">
+            <span class="end-stat-label">DAILY STREAK</span>
+            <strong id="end-streak">1 🔥</strong>
+          </div>
+        </div>
+
+        <div class="mvp-box">
+          <div class="mvp-label">⭐ SQUAD MVP</div>
+          <div id="mvp-content" class="mvp-content"></div>
+        </div>
+
+        <div class="squad-recap-wrap">
+          <div class="mvp-label">YOUR SQUAD LINEUP</div>
+          <div id="end-squad-strip" class="end-squad-strip"></div>
+        </div>
+
+        <div class="end-actions">
+          <button id="btn-share-x" class="share-x-btn" type="button">Share Squad on X 𝕏</button>
+          <div class="end-actions-row">
+            <button id="btn-play-again" class="primary-cta" type="button">Rip Again ⚡</button>
+            <button id="btn-end-home" class="secondary-cta" type="button">Home</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CARD INSPECTOR MODAL ==================== -->
+    <div id="inspect-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="inspect-name">
+      <div class="modal-backdrop" id="inspect-backdrop"></div>
+      <div class="modal-sheet">
+        <button id="btn-close-inspect" class="modal-close" type="button" aria-label="Close Inspector">✕</button>
+        <div id="inspect-body" class="inspect-body"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/chiclets-data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

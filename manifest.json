@@ -1,0 +1,23 @@
+{
+  "name": "Block 420 Crew Clash",
+  "short_name": "Crew Clash",
+  "description": "Trait-powered Stoned Chiclets card battler featuring all 420 Chiclets, 63 crews, and Block 420 lore bosses.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e091c",
+  "theme_color": "#0e091c",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
