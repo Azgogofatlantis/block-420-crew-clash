@@ -1,4 +1,4 @@
-/* Block 420 Crew Clash — Core Game Engine */
+/* Block 420 Crew Clash — Core Game Engine (v2: Landscape, Long-Press Boss Impact & Re-Rip) */
 (function () {
   const CHICLETS = Array.isArray(window.CHICLETS_DATA) ? window.CHICLETS_DATA : [];
   const SAVE_KEY = 'b420_crew_clash_v1';
@@ -25,13 +25,13 @@
   const MYTHIC_ULTS = {
     1: {
       name: 'Cosmic Abduction',
-      desc: '+28 beam DMG & weakens boss 40%',
+      desc: '+28 beam dmg & cuts boss next attack by 40%',
       bonusDmg: 28,
       weaken: 0.4
     },
     50: {
       name: 'Unbreakable Facet',
-      desc: '+32 Glass-Gum Shield & +22 piercing DMG',
+      desc: '+32 Glass-Gum Shield & +22 piercing dmg',
       bonusDmg: 22,
       shield: 32
     },
@@ -43,17 +43,32 @@
     },
     162: {
       name: 'Royal Decree',
-      desc: 'Auto Crew Synergy (+45%) & +18 Shield',
+      desc: 'Auto Crew Synergy (+45% dmg) & +18 Shield',
       forceSynergy: 1.45,
       shield: 18
     },
     420: {
       name: '4:20 Sonic Blast',
-      desc: '+36 sonic DMG & halves boss next hit',
+      desc: '+36 sonic dmg & cuts boss next attack by 50%',
       bonusDmg: 36,
       weaken: 0.5
     }
   };
+
+  /* ==================== iOS ZOOM & CONTEXT MENU GUARDS ==================== */
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 280) {
+      e.preventDefault();
+    }
+    lastTouchEnd = now;
+  }, { passive: false });
 
   /* Deterministic Halifax Date Key (YYYY-MM-DD) */
   function getHalifaxDateKey() {
@@ -138,18 +153,57 @@
     const list = [];
     if (MYTHIC_ULTS[c.n]) {
       const u = MYTHIC_ULTS[c.n];
-      list.push({ icon: '🌈', label: 'Mythic Ultimate — ' + u.name, detail: u.desc, kind: 'mythic' });
+      list.push({
+        icon: '🌈',
+        pill: 'Mythic',
+        pillClass: 'pill-mythic',
+        label: 'Mythic 1/1 Ultimate — ' + u.name,
+        detail: u.desc,
+        kind: 'mythic'
+      });
     }
     if (c.aura) {
-      list.push({ icon: '🛡️', label: 'Aura Shield (' + c.aura + ')', detail: '+22 Glass-Gum Shield', kind: 'aura', shield: 22 });
+      list.push({
+        icon: '🛡️',
+        pill: 'Shield',
+        pillClass: 'pill-shield',
+        label: 'Glass-Gum Shield (' + c.aura + ')',
+        detail: 'blocks 22 boss dmg',
+        kind: 'aura',
+        shield: 22
+      });
     } else if (/Sparkle|Holo|Chrome|Gold/i.test(c.finish || '')) {
-      list.push({ icon: '🛡️', label: 'Glass Glaze (' + c.finish + ')', detail: '+12 Glass-Gum Shield', kind: 'aura', shield: 12 });
+      list.push({
+        icon: '🛡️',
+        pill: 'Shield',
+        pillClass: 'pill-shield',
+        label: 'Glass-Gum Shield (' + c.finish + ')',
+        detail: 'blocks 12 boss dmg',
+        kind: 'aura',
+        shield: 12
+      });
     }
     if (c.companion) {
-      list.push({ icon: '🐾', label: 'Buddy Strike (' + c.companion + ')', detail: '+16 bonus damage hit', kind: 'companion', dmg: 16 });
+      list.push({
+        icon: '🐾',
+        pill: 'Buddy',
+        pillClass: 'pill-buddy',
+        label: 'Buddy Strike (' + c.companion + ')',
+        detail: '+16 bonus hit',
+        kind: 'companion',
+        dmg: 16
+      });
     }
     if (c.gag) {
-      list.push({ icon: '😵', label: 'Baked Confusion (' + c.gag + ')', detail: 'Weakens boss next attack by 35%', kind: 'gag', weaken: 0.35 });
+      list.push({
+        icon: '😵',
+        pill: 'Confuse',
+        pillClass: 'pill-confuse',
+        label: 'Baked Confusion (' + c.gag + ')',
+        detail: 'cuts boss\'s next attack by 35%',
+        kind: 'gag',
+        weaken: 0.35
+      });
     }
     return list;
   }
@@ -241,10 +295,11 @@
 
   /* ==================== GAME STATE ==================== */
   const state = {
-    mode: 'daily', // 'daily' | 'free'
+    mode: 'daily',
     dateKey: getHalifaxDateKey(),
     rng: Math.random,
     stats: loadStats(),
+    allowPortrait: false,
     squad: [],
     bosses: [],
     bossIdx: 0,
@@ -265,9 +320,14 @@
     turn: 1,
     score: 0,
     busy: false,
-    packContext: 'initial', // 'initial' | 'reward'
+    packContext: 'initial',
     packCards: [],
-    mvpDamage: {} // card.n -> total dmg
+    reripUsed: false,
+    reripMode: false,
+    mvpDamage: {},
+    combatLog: [],
+    holdModalActive: false,
+    suppressClickUntil: 0
   };
 
   /* ==================== DOM REFS ==================== */
@@ -301,6 +361,12 @@
     });
   }
 
+  function updateRotateOverlay() {
+    const isMobilePortrait = window.innerHeight > window.innerWidth && window.innerWidth <= 900;
+    const shouldShow = isMobilePortrait && !state.allowPortrait;
+    $('rotate-overlay').classList.toggle('hidden', !shouldShow);
+  }
+
   function updateTitleStats() {
     state.dateKey = getHalifaxDateKey();
     $('daily-date-label').textContent = formatShortDate(state.dateKey);
@@ -308,6 +374,14 @@
     $('stat-daily-best').textContent = String(state.stats.dailyBest);
     $('stat-free-runs').textContent = String(state.stats.freeRuns);
     $('stat-free-best').textContent = String(state.stats.freeBest);
+  }
+
+  function pushCombatLog(text) {
+    state.combatLog.push(text);
+    if (state.combatLog.length > 3) state.combatLog.shift();
+    const el = $('combat-log');
+    if (!el) return;
+    el.innerHTML = state.combatLog.map((line) => '<div class="log-entry">' + escapeHtml(line) + '</div>').join('');
   }
 
   /* ==================== PACK ROLLING ==================== */
@@ -323,7 +397,6 @@
   function rollOpeningPack(rng) {
     const exclude = new Set();
     const cards = [];
-    // Slot 1: guaranteed Rare+ so every opening pack feels juicy
     const highRoll = rng();
     const slot1Filter = highRoll < 0.05
       ? (c) => c.tier === 'Mythic 1/1'
@@ -333,15 +406,9 @@
           ? (c) => c.tier === 'Epic'
           : (c) => c.tier === 'Rare';
     cards.push(pickUniqueCard(rng, exclude, slot1Filter));
-
-    // Slot 2: guaranteed trait-bearing Chiclet (aura, companion, or sight gag)
     cards.push(pickUniqueCard(rng, exclude, (c) => Boolean(c.aura || c.companion || c.gag)));
-
-    // Slot 3: synergy partner matching Slot 1's flavour family or crew!
     const fam = getFlavourFamily(cards[0].flavour);
     cards.push(pickUniqueCard(rng, exclude, (c) => getFlavourFamily(c.flavour) === fam || (cards[0].crew !== 'Solo Classic' && c.crew === cards[0].crew)));
-
-    // Slots 4-5: authentic collection pulls
     cards.push(pickUniqueCard(rng, exclude));
     cards.push(pickUniqueCard(rng, exclude));
     return cards;
@@ -350,7 +417,7 @@
   function rollRewardPack(rng, bossClearedIndex) {
     const exclude = new Set(state.squad.map((c) => c.n));
     const cards = [];
-    const guaranteedRarePlus = bossClearedIndex >= 1; // Boss 2 guarantees Rare+ on all 3!
+    const guaranteedRarePlus = bossClearedIndex >= 1;
     for (let i = 0; i < 3; i++) {
       const r = rng();
       let filter = null;
@@ -376,7 +443,7 @@
     return cards;
   }
 
-  /* ==================== CARD RENDERING ==================== */
+  /* ==================== CARD RENDERING & LONG-PRESS ==================== */
   function attachImgFallback(imgEl, card) {
     imgEl.addEventListener('error', () => {
       const wrap = imgEl.parentElement;
@@ -397,38 +464,6 @@
     return Boolean(sameCrew || sameFlavour);
   }
 
-  function createCardElement(card, opts = {}) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chiclet-card ' + (TIER_CLASS[card.tier] || 'tier-Common');
-    if (opts.selected) btn.classList.add('selected');
-    if (opts.synergy) btn.classList.add('synergy-ready');
-    if (typeof opts.delayMs === 'number') {
-      btn.style.animationDelay = opts.delayMs + 'ms';
-    }
-
-    const pwr = computeCardPower(card);
-    const abils = getCardAbilities(card);
-    const iconsHtml = abils.map((a) => '<span>' + a.icon + '</span>').join('');
-
-    btn.innerHTML =
-      '<div class="card-art-box">' +
-        '<img class="card-art-img" loading="eager" alt="' + escapeHtml(card.name) + '" src="' + cardImageUrl(card.n) + '" />' +
-        '<span class="card-pwr-badge">⚔' + pwr + '</span>' +
-        '<span class="card-tier-strip">' + escapeHtml(card.tier.replace(' 1/1', '')) + '</span>' +
-      '</div>' +
-      '<div class="card-name">' + escapeHtml(card.name) + '</div>' +
-      '<div class="card-meta-row">' +
-        '<span>#' + String(card.n).padStart(3, '0') + '</span>' +
-        '<span class="card-icons">' + (iconsHtml || '<span>🍬</span>') + '</span>' +
-      '</div>' +
-      (opts.rewardPick ? '<div class="reward-pick-tag">+ DRAFT</div>' : '');
-
-    const img = btn.querySelector('img');
-    if (img) attachImgFallback(img, card);
-    return btn;
-  }
-
   function escapeHtml(s) {
     return String(s || '')
       .replace(/&/g, '&amp;')
@@ -437,43 +472,228 @@
       .replace(/"/g, '&quot;');
   }
 
-  /* ==================== CARD INSPECTOR ==================== */
-  function openInspector(card) {
-    window.ClashAudio.select();
+  function attachLongPress(el, card, contextMode) {
+    let timer = null;
+    let startX = 0;
+    let startY = 0;
+
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        state.holdModalActive = true;
+        state.suppressClickUntil = Date.now() + 450;
+        openBossImpact(card, { mode: contextMode, holdOpened: true });
+      }, 340);
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!timer) return;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    });
+
+    const cancelTimer = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+    el.addEventListener('pointerup', cancelTimer);
+    el.addEventListener('pointercancel', cancelTimer);
+    el.addEventListener('pointerleave', cancelTimer);
+  }
+
+  window.addEventListener('pointerup', () => {
+    if (state.holdModalActive) {
+      state.holdModalActive = false;
+      closeInspector();
+    }
+  });
+  window.addEventListener('pointercancel', () => {
+    if (state.holdModalActive) {
+      state.holdModalActive = false;
+      closeInspector();
+    }
+  });
+
+  function createCardElement(card, opts = {}) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chiclet-card ' + (TIER_CLASS[card.tier] || 'tier-Common');
+    if (opts.selected) btn.classList.add('selected');
+    if (opts.synergy) btn.classList.add('synergy-ready');
+    if (opts.reripTarget) btn.classList.add('rerip-target');
+    if (typeof opts.delayMs === 'number') {
+      btn.style.animationDelay = opts.delayMs + 'ms';
+    }
+
     const pwr = computeCardPower(card);
     const abils = getCardAbilities(card);
+    const pillsHtml = abils.slice(0, 2).map((a) =>
+      '<span class="trait-mini-pill ' + a.pillClass + '">' + a.pill + '</span>'
+    ).join('');
+
+    btn.innerHTML =
+      '<div class="card-art-box">' +
+        '<img class="card-art-img" loading="eager" draggable="false" alt="' + escapeHtml(card.name) + '" src="' + cardImageUrl(card.n) + '" />' +
+        '<span class="card-pwr-badge">⚔' + pwr + '</span>' +
+        '<span class="card-tier-strip">' + escapeHtml(card.tier.replace(' 1/1', '')) + '</span>' +
+      '</div>' +
+      '<div class="card-info-col">' +
+        '<div class="card-name">' + escapeHtml(card.name) + '</div>' +
+        '<div class="card-pills-row">' +
+          pillsHtml +
+          '<span class="pill-id">#' + String(card.n).padStart(3, '0') + '</span>' +
+        '</div>' +
+        (opts.rewardPick ? '<div class="reward-pick-tag">+ DRAFT</div>' : '') +
+        (opts.reripTarget ? '<div class="rerip-swap-tag">🔄 SWAP</div>' : '') +
+      '</div>';
+
+    const img = btn.querySelector('img');
+    if (img) attachImgFallback(img, card);
+    if (opts.longPressMode) {
+      attachLongPress(btn, card, opts.longPressMode);
+    }
+    return btn;
+  }
+
+  /* ==================== TACTICAL BOSS IMPACT OVERLAY ==================== */
+  function openBossImpact(card, opts = {}) {
+    window.ClashAudio.select();
+    const isBattle = opts.mode === 'battle' && screens.battle.classList.contains('active');
+    const pwr = computeCardPower(card);
+    const abils = getCardAbilities(card);
+    const ult = MYTHIC_ULTS[card.n];
+    const buddyDmg = card.companion ? 16 : 0;
+    const ultDmg = ult && ult.bonusDmg ? ult.bonusDmg : 0;
+
+    let impactHtml = '';
+    if (isBattle) {
+      const boss = currentBoss();
+      const syn = isSynergyMatch(card);
+      const mult = ult && ult.forceSynergy ? ult.forceSynergy : (syn ? 1.35 : 1);
+      const baseHit = Math.round(pwr * mult);
+      const totalHit = baseHit + buddyDmg + ultDmg;
+      const effectiveShield = (ult && ult.breakShield) ? 0 : state.bossShield;
+      const hpDmg = Math.max(0, totalHit - effectiveShield);
+      const isKO = hpDmg >= state.bossHp;
+
+      const breakdownParts = ['Base ' + pwr];
+      if (syn) breakdownParts.push('Synergy +' + (baseHit - pwr));
+      if (buddyDmg) breakdownParts.push('Buddy +' + buddyDmg);
+      if (ultDmg) breakdownParts.push('Mythic +' + ultDmg);
+      if (effectiveShield > 0) breakdownParts.push('Boss Shield -' + Math.min(effectiveShield, totalHit));
+
+      impactHtml =
+        '<div class="boss-impact-box">' +
+          '<div class="impact-header-row">' +
+            '<span class="impact-label">⚔️ LIVE IMPACT VS ' + escapeHtml(boss.name.toUpperCase()) + '</span>' +
+            (isKO ? '<span class="ko-badge">💥 KO HIT!</span>' : '') +
+          '</div>' +
+          '<div class="impact-dmg-main">' + totalHit + ' Total DMG' + (effectiveShield > 0 ? ' (' + hpDmg + ' to HP)' : '') + '</div>' +
+          '<div class="impact-dmg-sub">' + breakdownParts.join(' · ') + '</div>' +
+        '</div>';
+    } else {
+      const synMult = ult && ult.forceSynergy ? ult.forceSynergy : 1.35;
+      const synHit = Math.round(pwr * synMult) + buddyDmg + ultDmg;
+      const rawHit = pwr + buddyDmg + ultDmg;
+      const boss1 = state.bosses[0] ? state.bosses[0].name : 'Half-Baked Chef';
+      impactHtml =
+        '<div class="boss-impact-box">' +
+          '<div class="impact-header-row">' +
+            '<span class="impact-label">⚔️ BOSS IMPACT PREVIEW VS ' + escapeHtml(boss1.toUpperCase()) + '</span>' +
+          '</div>' +
+          '<div class="impact-dmg-main">' + rawHit + ' DMG <span style="color:#ffd166;font-size:16px">(' + synHit + ' w/ Synergy)</span></div>' +
+          '<div class="impact-dmg-sub">Base Power ' + pwr + (buddyDmg ? ' · Buddy +16' : '') + (ultDmg ? ' · Mythic +' + ultDmg : '') + ' · +35% w/ matching ' + escapeHtml(getFlavourFamily(card.flavour)) + ' or Crew</div>' +
+        '</div>';
+    }
+
     const abilHtml = abils.length
       ? abils.map((a) => '<div class="ability-row">' + a.icon + ' <strong>' + escapeHtml(a.label) + '</strong>: ' + escapeHtml(a.detail) + '</div>').join('')
-      : '<div class="ability-row">⚡ <strong>Crew Striker</strong>: Chains +35% Synergy with matching Crew or ' + escapeHtml(getFlavourFamily(card.flavour)) + ' Flavour!</div>';
+      : '<div class="ability-row">⚡ <strong>Crew Striker</strong>: Chains +35% Boss DMG with matching Crew or ' + escapeHtml(getFlavourFamily(card.flavour)) + ' Flavour!</div>';
 
     $('inspect-body').innerHTML =
-      '<div class="inspect-top">' +
-        '<img class="inspect-img" src="' + cardImageUrl(card.n) + '" alt="' + escapeHtml(card.name) + '" />' +
+      '<div class="inspect-grid-wide">' +
         '<div>' +
-          '<h3 id="inspect-name" class="inspect-title">' + escapeHtml(card.name) + '</h3>' +
-          '<div class="inspect-sub">#' + String(card.n).padStart(3, '0') + ' • ' + escapeHtml(card.tier) + ' • Rank #' + card.rank + '/420</div>' +
-          '<div class="inspect-sub">⚔️ Base Power ' + pwr + ' • Rarity Score ' + card.score + '</div>' +
+          '<div class="inspect-top">' +
+            '<img class="inspect-img" draggable="false" src="' + cardImageUrl(card.n) + '" alt="' + escapeHtml(card.name) + '" />' +
+            '<div>' +
+              '<h3 id="inspect-name" class="inspect-title">' + escapeHtml(card.name) + '</h3>' +
+              '<div class="inspect-sub">#' + String(card.n).padStart(3, '0') + ' • ' + escapeHtml(card.tier) + ' • Rank #' + card.rank + '/420</div>' +
+              '<div class="inspect-sub">Crew: ' + escapeHtml(card.crew) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="inspect-meta-grid">' +
+            '<div class="trait-pill"><span>Flavour</span>' + escapeHtml(getFlavourFamily(card.flavour)) + '</div>' +
+            '<div class="trait-pill"><span>Finish</span>' + escapeHtml(card.finish) + '</div>' +
+            '<div class="trait-pill"><span>Rarity</span>' + card.score + '</div>' +
+          '</div>' +
+          '<p class="inspect-bio">"' + escapeHtml(card.bio) + '"</p>' +
         '</div>' +
-      '</div>' +
-      '<p class="inspect-bio">"' + escapeHtml(card.bio) + '"</p>' +
-      '<div class="inspect-traits">' +
-        '<div class="trait-pill"><span>Crew</span>' + escapeHtml(card.crew) + '</div>' +
-        '<div class="trait-pill"><span>Flavour</span>' + escapeHtml(card.flavour) + '</div>' +
-        '<div class="trait-pill"><span>Finish</span>' + escapeHtml(card.finish) + '</div>' +
-        '<div class="trait-pill"><span>Aura / Companion</span>' + escapeHtml(card.aura || card.companion || card.gag || 'Classic Gum') + '</div>' +
-      '</div>' +
-      '<div class="inspect-abilities">' + abilHtml + '</div>';
+        '<div>' +
+          impactHtml +
+          '<div class="inspect-abilities">' + abilHtml + '</div>' +
+        '</div>' +
+      '</div>';
 
     const img = $('inspect-body').querySelector('img');
     if (img) attachImgFallback(img, card);
+    $('inspect-hold-hint').textContent = opts.holdOpened ? 'Release finger to close' : 'Tap outside or ✕ to close';
     $('inspect-modal').classList.remove('hidden');
   }
 
   function closeInspector() {
+    state.holdModalActive = false;
     $('inspect-modal').classList.add('hidden');
   }
 
-  /* ==================== RUN & PACK FLOW ==================== */
+  /* ==================== SQUAD SUMMARY & PACK FLOW ==================== */
+  function renderPackSummary() {
+    const strip = $('pack-summary-strip');
+    if (state.packContext !== 'initial') {
+      strip.classList.add('hidden');
+      return;
+    }
+    strip.classList.remove('hidden');
+
+    const cards = state.packCards;
+    const flavCounts = {};
+    const crewCounts = {};
+    let shields = 0, buddies = 0, confuses = 0, mythics = 0;
+
+    cards.forEach((c) => {
+      const f = getFlavourFamily(c.flavour);
+      flavCounts[f] = (flavCounts[f] || 0) + 1;
+      if (c.crew && c.crew !== 'Solo Classic') crewCounts[c.crew] = (crewCounts[c.crew] || 0) + 1;
+      if (c.aura || /Sparkle|Holo|Chrome|Gold/i.test(c.finish || '')) shields++;
+      if (c.companion) buddies++;
+      if (c.gag) confuses++;
+      if (MYTHIC_ULTS[c.n]) mythics++;
+    });
+
+    const hasCombo = Object.values(flavCounts).some((v) => v >= 2) || Object.values(crewCounts).some((v) => v >= 2);
+    const chips = [];
+    if (hasCombo) chips.push('<span class="combo-chip gold">⚡ Crew Combo Ready!</span>');
+    if (mythics) chips.push('<span class="combo-chip violet">🌈 ' + mythics + '× Mythic 1/1</span>');
+    if (buddies) chips.push('<span class="combo-chip emerald">🐾 ' + buddies + '× Buddy Strike</span>');
+    if (shields) chips.push('<span class="combo-chip cyan">🛡️ ' + shields + '× Shield</span>');
+    if (confuses) chips.push('<span class="combo-chip violet">😵 ' + confuses + '× Confuse</span>');
+    if (!chips.length) chips.push('<span class="combo-chip gold">⚔️ Balanced Block 420 Squad</span>');
+
+    $('pack-combos-row').innerHTML = chips.join('');
+    $('pack-bosses-row').innerHTML =
+      '<span>GAUNTLET:</span>' +
+      state.bosses.map((b, i) => '<span class="boss-preview-tag">' + (i + 1) + '. ' + escapeHtml(b.name) + '</span>').join('');
+  }
+
   function startNewRun(mode) {
     window.ClashAudio.unlock();
     window.ClashAudio.select();
@@ -496,6 +716,8 @@
     state.playerShield = 0;
     state.score = 0;
     state.mvpDamage = {};
+    state.reripUsed = false;
+    state.reripMode = false;
     state.packContext = 'initial';
     state.packCards = rollOpeningPack(state.rng);
 
@@ -504,17 +726,18 @@
 
   function openPackScreen(context) {
     state.packContext = context;
+    state.reripMode = false;
     $('pack-mode-pill').textContent = state.mode === 'daily'
       ? 'DAILY • ' + formatShortDate(state.dateKey).toUpperCase()
       : 'FREE DRAFT';
 
     if (context === 'initial') {
       $('pack-heading').textContent = 'Rip Your Squad Pack';
-      $('pack-sub').textContent = 'Tap the Block 420 foil pack to reveal 5 real Stoned Chiclets.';
+      $('pack-sub').textContent = 'Tap the foil pack to reveal 5 real Stoned Chiclets.';
     } else {
       const rareGuarantee = state.bossIdx >= 2 ? ' (Guaranteed Rare+!)' : '';
       $('pack-heading').textContent = 'Boss KO Reward Pack!';
-      $('pack-sub').textContent = 'Rip a 3-card upgrade pack' + rareGuarantee + ' and draft 1 Chiclet (+30 HP heal).';
+      $('pack-sub').textContent = 'Rip a 3-card upgrade pack' + rareGuarantee + ' (+30 HP heal).';
     }
 
     $('btn-foil-pack').classList.remove('ripping');
@@ -532,11 +755,11 @@
     setTimeout(() => {
       $('pack-sealed-stage').classList.add('hidden');
       $('pack-reveal-stage').classList.remove('hidden');
-      renderRevealedPack();
-    }, 420);
+      renderRevealedPack(true);
+    }, 390);
   }
 
-  function renderRevealedPack() {
+  function renderRevealedPack(playAudio = false) {
     const grid = $('pack-cards-grid');
     grid.innerHTML = '';
     const isReward = state.packContext === 'reward';
@@ -544,32 +767,62 @@
 
     state.packCards.forEach((card, i) => {
       const el = createCardElement(card, {
-        delayMs: i * 85,
-        rewardPick: isReward
+        delayMs: playAudio ? i * 75 : 0,
+        rewardPick: isReward,
+        reripTarget: !isReward && state.reripMode,
+        longPressMode: 'pack'
       });
+
       el.addEventListener('click', () => {
+        if (Date.now() < state.suppressClickUntil) return;
         if (isReward) {
           state.squad.push(card);
           state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 30);
           window.ClashAudio.synergy();
           showToast('Drafted ' + card.name + ' & healed +30 HP!');
           startBossBattle(state.bossIdx);
+        } else if (state.reripMode && !state.reripUsed) {
+          const exclude = new Set(state.packCards.map((c) => c.n));
+          const replacement = pickUniqueCard(state.rng, exclude);
+          state.packCards[i] = replacement;
+          state.reripUsed = true;
+          state.reripMode = false;
+          window.ClashAudio.packRip();
+          showToast('Re-Ripped into ' + replacement.name + ' (' + replacement.tier + ')!');
+          renderRevealedPack(false);
         } else {
-          openInspector(card);
+          openBossImpact(card, { mode: 'pack', holdOpened: false });
         }
       });
+
       grid.appendChild(el);
-      setTimeout(() => window.ClashAudio.cardFlip(i), i * 80);
+      if (playAudio) setTimeout(() => window.ClashAudio.cardFlip(i), i * 75);
     });
 
+    const reripBtn = $('btn-rerip');
     if (isReward) {
-      $('pack-tip').textContent = 'Tap 1 Chiclet above to add it to your squad and advance!';
+      $('pack-tip').textContent = 'Hold any Chiclet for Boss Impact • Tap 1 to draft & advance!';
       $('btn-pack-continue').classList.add('hidden');
+      reripBtn.classList.add('hidden');
     } else {
-      $('pack-tip').textContent = 'Tap any Chiclet to inspect its real bio & traits.';
       $('btn-pack-continue').classList.remove('hidden');
       $('btn-pack-continue').textContent = 'Enter Gauntlet — Clash! ⚔️';
+      reripBtn.classList.remove('hidden');
+      reripBtn.disabled = state.reripUsed;
+      reripBtn.classList.toggle('active-mode', state.reripMode);
+      if (state.reripUsed) {
+        reripBtn.textContent = 'Re-Rip Used ✓';
+        $('pack-tip').textContent = 'Hold any Chiclet to preview its exact impact against the boss';
+      } else if (state.reripMode) {
+        reripBtn.textContent = 'Cancel Re-Rip';
+        $('pack-tip').textContent = 'Tap any 1 Chiclet above to swap it for a fresh pull!';
+      } else {
+        reripBtn.textContent = '🔄 Re-Rip 1 Card';
+        $('pack-tip').textContent = 'Hold any Chiclet to preview its exact impact against the boss';
+      }
     }
+
+    renderPackSummary();
   }
 
   /* ==================== BATTLE ENGINE ==================== */
@@ -609,13 +862,13 @@
     state.turn = 1;
     state.busy = false;
     state.selectedHandIdx = -1;
+    state.combatLog = [];
 
     state.drawPile = shuffle(state.squad);
     state.discardPile = [];
     state.hand = [];
     drawCards(4);
 
-    // Boss visual setup
     $('boss-stage-label').textContent = boss.stageTitle;
     $('boss-name').textContent = boss.name;
     const img = $('boss-img');
@@ -624,13 +877,13 @@
     $('boss-avatar-wrap').classList.toggle('framed-medallion', Boolean(boss.medallion));
     $('boss-quip').textContent = boss.quips[0];
 
-    // Stage progress pills
     const dots = $('stage-pills').querySelectorAll('.stage-dot');
     dots.forEach((d, i) => {
       d.classList.toggle('cleared', i < idx);
       d.classList.toggle('active', i === idx);
     });
 
+    pushCombatLog('⚔️ ' + boss.name + ' stepped up! Hold any card for exact Boss Impact.');
     showScreen('battle');
     renderBattleUI();
   }
@@ -645,13 +898,11 @@
   }
 
   function renderBattleUI() {
-    const boss = currentBoss();
     const move = currentBossMove();
 
     $('battle-score').textContent = String(state.score);
     $('battle-turn-pill').textContent = 'T' + state.turn;
 
-    // Boss HP & intent
     const bossPct = Math.max(0, (state.bossHp / state.bossMaxHp) * 100);
     $('boss-hp-fill').style.width = bossPct + '%';
     $('boss-hp-trail').style.width = bossPct + '%';
@@ -668,23 +919,25 @@
     $('boss-weak-badge').textContent = '😵 -' + Math.round(state.bossWeak * 100) + '%';
     $('boss-weak-badge').classList.toggle('hidden', state.bossWeak <= 0);
 
-    // Player HP, shield, chain
     const pPct = Math.max(0, (state.playerHp / state.playerMaxHp) * 100);
     $('player-hp-fill').style.width = pPct + '%';
     $('player-hp-text').textContent = Math.max(0, state.playerHp) + ' / ' + state.playerMaxHp;
     $('player-shield-val').textContent = String(state.playerShield);
     $('chain-label').textContent = state.lastFlavour || 'Any';
 
-    // Hand
     const handEl = $('hand-container');
     handEl.innerHTML = '';
     state.hand.forEach((card, idx) => {
       const syn = isSynergyMatch(card);
       const el = createCardElement(card, {
         selected: idx === state.selectedHandIdx,
-        synergy: syn
+        synergy: syn,
+        longPressMode: 'battle'
       });
-      el.addEventListener('click', () => onHandCardTap(idx));
+      el.addEventListener('click', () => {
+        if (Date.now() < state.suppressClickUntil) return;
+        onHandCardTap(idx);
+      });
       handEl.appendChild(el);
     });
 
@@ -697,7 +950,7 @@
     const preview = $('action-preview-text');
 
     if (state.selectedHandIdx < 0 || !state.hand[state.selectedHandIdx]) {
-      preview.innerHTML = 'Tap a Chiclet card to preview, or tap twice to clash!';
+      preview.innerHTML = 'Tap a Chiclet to select • Hold for Boss Breakdown';
       clashBtn.disabled = true;
       inspectBtn.classList.add('hidden');
       return;
@@ -719,7 +972,7 @@
     if (card.gag) tags.push('😵-35%');
 
     preview.innerHTML =
-      '<strong>' + escapeHtml(card.name) + '</strong> • Est. <strong>' + calcDmg + ' DMG</strong>' +
+      '<strong>' + escapeHtml(card.name) + '</strong> • <strong>' + calcDmg + ' DMG</strong>' +
       (tags.length ? ' • ' + tags.join(' ') : '');
     clashBtn.disabled = state.busy;
     inspectBtn.classList.remove('hidden');
@@ -793,7 +1046,6 @@
 
     const fullHit = totalDmg + buddyDmg;
 
-    // Apply damage against boss shield then HP
     let remaining = fullHit;
     if (state.bossShield > 0) {
       const absorbed = Math.min(state.bossShield, remaining);
@@ -804,11 +1056,11 @@
     state.playerShield += shieldGain;
     if (weakenAmt > 0) state.bossWeak = Math.max(state.bossWeak, weakenAmt);
 
-    // Track MVP & score
     state.mvpDamage[card.n] = (state.mvpDamage[card.n] || 0) + fullHit + shieldGain;
     state.score += fullHit * 10 + (syn ? 120 : 0) + (ult ? 250 : 0);
 
-    // Audio & Visual Juice
+    pushCombatLog('⚔️ ' + card.name + ' dealt ' + fullHit + ' DMG' + (syn ? ' (⚡Synergy!)' : '') + (shieldGain ? ' +🛡️' + shieldGain : ''));
+
     if (ult) {
       window.ClashAudio.mythic();
       shakeArena();
@@ -845,28 +1097,23 @@
       }, 260);
     }
 
-    // Update chain memory
     state.lastCrew = card.crew;
     state.lastFlavour = getFlavourFamily(card.flavour);
 
-    // Cycle played card out of hand
     const [played] = state.hand.splice(state.selectedHandIdx, 1);
     state.discardPile.push(played);
     state.selectedHandIdx = -1;
 
-    // Boss reacts with quip
     const boss = currentBoss();
     $('boss-quip').textContent = boss.quips[(state.turn) % boss.quips.length];
     renderBattleUI();
 
-    // Check Boss KO
     if (state.bossHp <= 0) {
-      setTimeout(() => handleBossKO(), 560);
+      setTimeout(() => handleBossKO(), 540);
       return;
     }
 
-    // Otherwise Boss Counter-Attacks
-    setTimeout(() => executeBossTurn(), 620);
+    setTimeout(() => executeBossTurn(), 600);
   }
 
   function executeBossTurn() {
@@ -895,8 +1142,10 @@
     if (netDmg > 0) {
       shakeArena();
       spawnFx(move.icon + ' -' + netDmg + ' SQUAD HP', 'player-hit', 14);
+      pushCombatLog(move.icon + ' ' + currentBoss().name + ' used ' + move.name + ' (-' + netDmg + ' HP)');
     } else {
       spawnFx('🛡️ BLOCKED ' + blocked + '!', 'shield', 14);
+      pushCombatLog('🛡️ Glass-Gum Shield blocked ' + move.name + '!');
     }
 
     state.bossMoveIdx += 1;
@@ -904,7 +1153,7 @@
 
     if (state.playerHp <= 0) {
       renderBattleUI();
-      setTimeout(() => finishRun(false), 580);
+      setTimeout(() => finishRun(false), 560);
       return;
     }
 
@@ -920,7 +1169,7 @@
     showToast(currentBoss().name + ' KO\'d! +' + (500 + state.bossIdx * 250) + ' pts');
 
     if (clearedBossNum >= state.bosses.length) {
-      setTimeout(() => finishRun(true), 600);
+      setTimeout(() => finishRun(true), 580);
       return;
     }
 
@@ -960,7 +1209,6 @@
     $('end-bosses').textContent = bossesDefeated + ' / ' + state.bosses.length;
     $('end-streak').textContent = state.stats.dailyStreak + ' 🔥';
 
-    // MVP Chiclet
     let mvpCard = state.squad[0];
     let bestVal = -1;
     state.squad.forEach((c) => {
@@ -972,7 +1220,7 @@
     });
 
     $('mvp-content').innerHTML =
-      '<img class="mvp-thumb" src="' + cardImageUrl(mvpCard.n) + '" alt="' + escapeHtml(mvpCard.name) + '" />' +
+      '<img class="mvp-thumb" draggable="false" src="' + cardImageUrl(mvpCard.n) + '" alt="' + escapeHtml(mvpCard.name) + '" />' +
       '<div class="mvp-info">' +
         '<h4>' + escapeHtml(mvpCard.name) + ' <span style="color:#ffd166">#' + String(mvpCard.n).padStart(3, '0') + '</span></h4>' +
         '<p>' + escapeHtml(mvpCard.tier) + ' • ' + escapeHtml(mvpCard.crew) + ' • ' + Math.max(0, bestVal) + ' Impact</p>' +
@@ -980,18 +1228,17 @@
     const mvpImg = $('mvp-content').querySelector('img');
     if (mvpImg) attachImgFallback(mvpImg, mvpCard);
 
-    // Squad strip
     const strip = $('end-squad-strip');
     strip.innerHTML = '';
     state.squad.forEach((c) => {
       const div = document.createElement('div');
       div.className = 'mini-squad-chip';
       div.innerHTML =
-        '<img src="' + cardImageUrl(c.n) + '" alt="' + escapeHtml(c.name) + '" />' +
+        '<img draggable="false" src="' + cardImageUrl(c.n) + '" alt="' + escapeHtml(c.name) + '" />' +
         '<span>' + escapeHtml(c.name) + '</span>';
       const im = div.querySelector('img');
       if (im) attachImgFallback(im, c);
-      div.addEventListener('click', () => openInspector(c));
+      div.addEventListener('click', () => openBossImpact(c, { mode: 'pack', holdOpened: false }));
       strip.appendChild(div);
     });
 
@@ -1018,6 +1265,14 @@
   function init() {
     syncSoundIcons();
     updateTitleStats();
+    updateRotateOverlay();
+
+    window.addEventListener('resize', updateRotateOverlay);
+    window.addEventListener('orientationchange', updateRotateOverlay);
+    $('btn-portrait-anyway').addEventListener('click', () => {
+      state.allowPortrait = true;
+      updateRotateOverlay();
+    });
 
     ['btn-sound-title', 'btn-sound-pack', 'btn-sound-battle'].forEach((id) => {
       const el = $(id);
@@ -1030,8 +1285,15 @@
     $('btn-daily').addEventListener('click', () => startNewRun('daily'));
     $('btn-free').addEventListener('click', () => startNewRun('free'));
     $('btn-foil-pack').addEventListener('click', ripPackNow);
+    $('btn-rerip').addEventListener('click', () => {
+      if (state.reripUsed) return;
+      window.ClashAudio.select();
+      state.reripMode = !state.reripMode;
+      renderRevealedPack(false);
+    });
     $('btn-pack-continue').addEventListener('click', () => {
       window.ClashAudio.select();
+      state.reripMode = false;
       state.squad = state.packCards.slice();
       startBossBattle(0);
     });
@@ -1052,7 +1314,7 @@
     $('btn-clash').addEventListener('click', playSelectedCard);
     $('btn-inspect-selected').addEventListener('click', () => {
       if (state.selectedHandIdx >= 0 && state.hand[state.selectedHandIdx]) {
-        openInspector(state.hand[state.selectedHandIdx]);
+        openBossImpact(state.hand[state.selectedHandIdx], { mode: 'battle', holdOpened: false });
       }
     });
 
@@ -1060,6 +1322,15 @@
     $('btn-play-again').addEventListener('click', () => startNewRun(state.mode));
 
     $('btn-close-inspect').addEventListener('click', closeInspector);
+    $('btn-faq-title').addEventListener('click', () => {
+      window.ClashAudio.select();
+      $('faq-modal').classList.remove('hidden');
+    });
+    const closeFaq = () => $('faq-modal').classList.add('hidden');
+    $('btn-close-faq').addEventListener('click', closeFaq);
+    $('btn-faq-done').addEventListener('click', closeFaq);
+    $('faq-backdrop').addEventListener('click', closeFaq);
+
     $('inspect-backdrop').addEventListener('click', closeInspector);
   }
 
