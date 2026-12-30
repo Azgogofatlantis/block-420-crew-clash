@@ -343,12 +343,110 @@
     Object.keys(screens).forEach((k) => {
       screens[k].classList.toggle('active', k === name);
     });
+    placeToast();
+  }
+
+  function visibleBox(el) {
+    if (!el || el.classList.contains('hidden')) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    return r;
+  }
+
+  function placeToast() {
+    const t = $('toast');
+    if (!t || t.classList.contains('hidden')) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const tw = t.offsetWidth || 220;
+    const th = t.offsetHeight || 36;
+    let top = Math.round(vh * 0.42);
+    let left = Math.round((vw - tw) / 2);
+
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    if (screens.pack.classList.contains('active')) {
+      const grid = visibleBox($('pack-cards-grid'));
+      const sealed = visibleBox($('pack-sealed-stage'));
+      const foil = visibleBox($('btn-foil-pack'));
+      const tip = visibleBox($('pack-tip'));
+      const summary = visibleBox($('pack-summary-strip'));
+      if (sealed && foil) {
+        const header = document.querySelector('#screen-pack .top-utility');
+        const headerBottom = header ? header.getBoundingClientRect().bottom : 48;
+        const gapAbove = foil.top - headerBottom;
+        const gapBelow = vh - foil.bottom;
+        if (gapAbove > th + 16) top = Math.round(headerBottom + (gapAbove - th) / 2);
+        else if (gapBelow > th + 12) top = Math.round(foil.bottom + (gapBelow - th) / 2);
+        else top = Math.round(Math.min(vh - th - 10, foil.bottom + 8));
+      } else if (grid) {
+        const lower = (summary && summary.top) || (tip && tip.top) || (vh - 12);
+        const gap = lower - grid.bottom;
+        if (gap > th + 8) top = Math.round(grid.bottom + (gap - th) / 2);
+        else {
+          const header = document.querySelector('#screen-pack .top-utility');
+          const headerBottom = header ? header.getBoundingClientRect().bottom : 48;
+          const above = grid.top - headerBottom;
+          if (above > th + 8) top = Math.round(headerBottom + (above - th) / 2);
+          else top = Math.round(grid.bottom + 8);
+        }
+      }
+    } else if (screens.battle.classList.contains('active')) {
+      const landscape = vw > vh && vw >= 700;
+      if (landscape) {
+        const log = visibleBox($('combat-log'));
+        const hand = visibleBox($('hand-container'));
+        const leftPanel = document.querySelector('.squad-bar');
+        if (log) {
+          top = Math.round(log.top + Math.max(0, (log.height - th) / 2));
+          left = Math.round(log.left + (log.width - tw) / 2);
+        } else if (leftPanel && hand) {
+          const lb = leftPanel.getBoundingClientRect();
+          top = Math.round(lb.bottom + 16);
+          left = Math.round(lb.left + (lb.width - tw) / 2);
+        }
+      } else {
+        const img = visibleBox($('boss-img'));
+        const quip = visibleBox($('boss-quip'));
+        const squad = visibleBox(document.querySelector('.squad-bar'));
+        const anchorBottom = Math.max(img ? img.bottom : 0, quip ? quip.bottom : 0);
+        if (squad && anchorBottom && squad.top - anchorBottom > th + 10) {
+          top = Math.round(anchorBottom + (squad.top - anchorBottom - th) / 2);
+        } else if (squad) {
+          top = Math.round(squad.top - th - 12);
+        }
+      }
+    } else if (screens.end.classList.contains('active')) {
+      const card = visibleBox(document.querySelector('.end-card'));
+      if (card) {
+        if (vh - card.bottom > th + 10) top = Math.round(card.bottom + (vh - card.bottom - th) / 2);
+        else if (card.top > th + 10) top = Math.round((card.top - th) / 2);
+        else {
+          const leftCol = visibleBox(document.querySelector('.end-left'));
+          if (leftCol && card.bottom - leftCol.bottom > th + 12) {
+            top = Math.round(leftCol.bottom + (card.bottom - leftCol.bottom - th) / 2);
+            left = Math.round(leftCol.left + (leftCol.width - tw) / 2);
+          } else {
+            top = Math.round(vh - th - 8);
+          }
+        }
+      }
+    }
+
+    top = clamp(top, 6, vh - th - 6);
+    left = clamp(left, 8, vw - tw - 8);
+    t.style.top = top + 'px';
+    t.style.left = left + 'px';
+    t.style.bottom = 'auto';
+    t.style.transform = 'none';
   }
 
   function showToast(msg) {
     const t = $('toast');
     t.textContent = msg;
     t.classList.remove('hidden');
+    placeToast();
+    requestAnimationFrame(placeToast);
     clearTimeout(t._timer);
     t._timer = setTimeout(() => t.classList.add('hidden'), 2400);
   }
@@ -755,7 +853,14 @@
     setTimeout(() => {
       $('pack-sealed-stage').classList.add('hidden');
       $('pack-reveal-stage').classList.remove('hidden');
+      if (state.packContext === 'initial') {
+        $('pack-sub').textContent = 'Hold a Chiclet to inspect it, or re-rip one card.';
+      } else {
+        $('pack-sub').textContent = 'Tap 1 Chiclet to draft it and heal +30 HP.';
+      }
       renderRevealedPack(true);
+      placeToast();
+      requestAnimationFrame(placeToast);
     }, 390);
   }
 
@@ -942,6 +1047,7 @@
     });
 
     updateActionStrip();
+    placeToast();
   }
 
   function updateActionStrip() {
@@ -1207,7 +1313,14 @@
 
     $('end-score').textContent = String(state.score);
     $('end-bosses').textContent = bossesDefeated + ' / ' + state.bosses.length;
-    $('end-streak').textContent = state.stats.dailyStreak + ' 🔥';
+    const streakLabel = $('end-streak-label');
+    if (state.mode === 'daily') {
+      if (streakLabel) streakLabel.textContent = 'DAILY STREAK';
+      $('end-streak').textContent = state.stats.dailyStreak + ' 🔥';
+    } else {
+      if (streakLabel) streakLabel.textContent = 'MODE';
+      $('end-streak').textContent = 'FREE';
+    }
 
     let mvpCard = state.squad[0];
     let bestVal = -1;
@@ -1267,7 +1380,7 @@
     updateTitleStats();
     updateRotateOverlay();
 
-    window.addEventListener('resize', updateRotateOverlay);
+    window.addEventListener('resize', () => { updateRotateOverlay(); placeToast(); });
     window.addEventListener('orientationchange', updateRotateOverlay);
     $('btn-portrait-anyway').addEventListener('click', () => {
       state.allowPortrait = true;

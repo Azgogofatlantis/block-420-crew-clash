@@ -1272,10 +1272,10 @@ img {
 .mvp-thumb { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; border: 2px solid var(--accent-gold); flex-shrink: 0; }
 .mvp-info h4 { margin: 0; font-size: 14px; }
 .mvp-info p { margin: 2px 0 0; font-size: 11.5px; color: var(--text-dim); }
-.end-squad-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.mini-squad-chip { flex: 0 0 auto; width: 44px; text-align: center; }
-.mini-squad-chip img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; border: 1.5px solid rgba(255, 255, 255, 0.22); }
-.mini-squad-chip span { display: block; font-size: 8.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.end-squad-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 6px; overflow: visible; padding-bottom: 2px; align-items: flex-start; }
+.mini-squad-chip { flex: 0 0 auto; width: 68px; text-align: center; }
+.mini-squad-chip img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1.5px solid rgba(255, 255, 255, 0.22); }
+.mini-squad-chip span { display: block; margin-top: 3px; font-size: 9.5px; line-height: 1.2; color: var(--text-dim); white-space: normal; overflow: visible; text-overflow: unset; overflow-wrap: anywhere; }
 .end-actions { display: flex; flex-direction: column; gap: 7px; }
 .share-x-btn { width: 100%; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 12px; padding: 11px 14px; font-family: inherit; font-size: 14px; font-weight: 800; background: #0f1419; color: #fff; cursor: pointer; }
 .end-actions-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 7px; }
@@ -1396,10 +1396,14 @@ img {
 
 .toast {
   position: fixed;
-  bottom: calc(14px + var(--safe-bottom));
+  top: calc(52px + var(--safe-top));
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   z-index: 80;
+  pointer-events: none;
+  max-width: min(92vw, 440px);
+  text-align: center;
   background: #140d26;
   border: 1px solid var(--accent-gold);
   color: #fff;
