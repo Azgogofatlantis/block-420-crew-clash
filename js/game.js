@@ -215,7 +215,7 @@
           id: 'mayor-minty',
           name: 'Mayor Minty',
           stageTitle: 'FINAL BOSS • CITY HALL',
-          maxHp: 235,
+          maxHp: 270,
           img: cardImageUrl(138),
           medallion: true,
           quips: [
@@ -234,7 +234,7 @@
           id: 'overlord-zorp',
           name: 'Overlord Zorp',
           stageTitle: 'FINAL BOSS • MOTHERSHIP',
-          maxHp: 240,
+          maxHp: 276,
           img: cardImageUrl(165),
           medallion: true,
           quips: [
@@ -255,7 +255,7 @@
         id: 'half-baked-chef',
         name: 'Half-Baked Chef',
         stageTitle: 'BOSS 1 OF 3 • LATE-NIGHT KITCHEN',
-        maxHp: 135,
+        maxHp: 155,
         img: 'assets/half_baked_chef.webp',
         medallion: false,
         quips: [
@@ -274,7 +274,7 @@
         id: 'og-kush-king',
         name: 'OG Kush King',
         stageTitle: 'BOSS 2 OF 3 • THE THRONE ROOM',
-        maxHp: 185,
+        maxHp: 213,
         img: 'assets/og_kush_king.webp',
         medallion: false,
         quips: [
@@ -1638,7 +1638,7 @@
 
     const payBtn = $('btn-bounty-pay');
     payBtn.disabled = !connected || state.bountyPaid;
-    payBtn.textContent = state.bountyPaid ? 'Preview Entry Paid ✓' : 'Preview Pay — SOL + network fee';
+    payBtn.textContent = state.bountyPaid ? 'Preview Entry Paid ✓' : 'Preview Pay — 0.042 SOL + network fee';
     payBtn.classList.toggle('paid', state.bountyPaid);
     $('bounty-pay-status').textContent = state.bountyPaid
       ? 'Entry marked as paid for this preview only. No SOL was sent.'
@@ -1718,9 +1718,9 @@
   }
 
   function bountyPrizeText() {
-    return 'A free mint or a heavily discounted mint would be sent to your connected wallet' +
+    return 'Beating all 3 bosses earns the heavily discounted mint at 0.175 SOL (half of 0.35 SOL). The free mint goes only to the top score of the day among wallets that beat all 3 bosses, and the earlier finish wins a tie. One claim per wallet per day. Your connected wallet' +
       (isWalletConnected() ? ' (' + bountyWalletState.name + ' ' + shortWalletAddress(bountyWalletState.address) + ')' : '') +
-      '. This is a preview, so nothing is sent.';
+      ' would be checked for this. This is a preview, so nothing is sent.';
   }
 
   function renderBountyEnd(won) {

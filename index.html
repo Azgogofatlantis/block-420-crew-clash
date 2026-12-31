@@ -107,7 +107,7 @@
             <button id="btn-bounty" class="mode-btn mode-bounty" type="button">
               <div class="mode-btn-top">
                 <span class="mode-tag tag-pink">BOSS BOUNTY • PREVIEW</span>
-                <span class="mode-date">SOL + network fee</span>
+                <span class="mode-date">0.042 SOL + network fee</span>
               </div>
               <div class="mode-body-row">
                 <div>
@@ -150,10 +150,21 @@
           <p class="bounty-note">Your wallet can connect and share its public address. Payment and the mint are still a preview: no payment is taken, and no mint is sent.</p>
           <ol class="bounty-steps-mini" aria-hidden="true">
             <li>Connect wallet</li>
-            <li>Pay SOL + network fee</li>
+            <li>Pay 0.042 SOL + network fee</li>
             <li>Beat all 3 bosses</li>
             <li>Collect</li>
           </ol>
+          <div class="bounty-rules">
+            <div class="bounty-rules-head">BOUNTY RULES</div>
+            <ul>
+              <li>Entry: 0.042 SOL plus the Solana network fee.</li>
+              <li>Beat all 3 bosses to earn the heavily discounted mint at 0.175 SOL, half the normal 0.35 SOL price.</li>
+              <li>The free mint goes only to the top score of the day among wallets that beat all 3 bosses. If scores tie, the earlier finish wins.</li>
+              <li>One claim per wallet per day. The entry is not refunded on a loss.</li>
+              <li>A skill challenge: everyone gets the same Daily Draft pack and boss order that day.</li>
+              <li>Free mints will have a daily cap, which will be set later.</li>
+            </ul>
+          </div>
         </div>
 
         <div class="bounty-panel">
@@ -176,14 +187,13 @@
           <div class="bounty-step" id="bounty-step-entry">
             <div class="bounty-step-head"><span class="bounty-step-num">2</span><span>ENTRY</span></div>
             <div class="bounty-entry-row">
-              <strong class="bounty-entry-amount">SOL + network fee</strong>
-              <span class="bounty-entry-unset">Amount not set yet</span>
+              <strong class="bounty-entry-amount">0.042 SOL + network fee</strong>
             </div>
           </div>
 
           <div class="bounty-step" id="bounty-step-pay">
             <div class="bounty-step-head"><span class="bounty-step-num">3</span><span>PREVIEW PAYMENT</span></div>
-            <button id="btn-bounty-pay" class="bounty-pay-btn" type="button" disabled>Preview Pay — SOL + network fee</button>
+            <button id="btn-bounty-pay" class="bounty-pay-btn" type="button" disabled>Preview Pay — 0.042 SOL + network fee</button>
             <p id="bounty-pay-status" class="bounty-status">Marks the entry as paid for this preview only. No transaction is sent.</p>
           </div>
 
@@ -285,7 +295,7 @@
               <div id="boss-hp-fill" class="hp-bar-fill boss-fill"></div>
             </div>
             <div class="hp-numbers">
-              <span id="boss-hp-text">135 / 135 HP</span>
+              <span id="boss-hp-text">155 / 155 HP</span>
               <div class="status-badges">
                 <span id="boss-shield-badge" class="mini-badge badge-shield hidden">🛡️ 0</span>
                 <span id="boss-weak-badge" class="mini-badge badge-weak hidden">😵 -35%</span>
@@ -377,9 +387,9 @@
             <div id="bounty-end-box" class="bounty-end-box hidden">
               <div id="bounty-win-block" class="hidden">
                 <button id="btn-bounty-collect" class="bounty-collect-btn" type="button">Collect 🎁</button>
-                <p id="bounty-collect-result" class="bounty-collect-result hidden">A free mint or a heavily discounted mint would be sent to your connected wallet. This is a preview, so nothing is sent.</p>
+                <p id="bounty-collect-result" class="bounty-collect-result hidden">Beating all 3 bosses earns the heavily discounted mint at 0.175 SOL (half of 0.35 SOL). The free mint goes only to the top score of the day among wallets that beat all 3 bosses, and the earlier finish wins a tie. One claim per wallet per day. This is a preview, so nothing is sent.</p>
               </div>
-              <p id="bounty-loss-note" class="bounty-loss-note hidden">No prize this run. Your preview entry stays marked as paid, so you can try again.</p>
+              <p id="bounty-loss-note" class="bounty-loss-note hidden">No prize this run. The entry is not refunded on a loss. This is a preview, so no payment was taken, and you can try again.</p>
             </div>
 
             <div class="end-actions">
@@ -473,9 +483,9 @@
           <div class="faq-section">
             <h4>Who are the bosses?</h4>
             <ul>
-              <li>Boss 1 is Half-Baked Chef, with 135 HP.</li>
-              <li>Boss 2 is OG Kush King, with 185 HP.</li>
-              <li>The final boss is either Mayor Minty, with 235 HP, or Overlord Zorp, with 240 HP.</li>
+              <li>Boss 1 is Half-Baked Chef, with 155 HP.</li>
+              <li>Boss 2 is OG Kush King, with 213 HP.</li>
+              <li>The final boss is either Mayor Minty, with 270 HP, or Overlord Zorp, with 276 HP.</li>
             </ul>
             <p>The boss's next move is shown before it attacks, including any shield that move adds. Damage hits the boss's shield first, then its HP.</p>
           </div>
@@ -497,7 +507,14 @@
           </div>
           <div class="faq-section">
             <h4>Can I win a free or discounted mint?</h4>
-            <p>Boss Bounty is a preview for now. Your wallet can connect for real: tap Phantom, Solflare, or Backpack, approve the connection in your wallet, and the game shows your wallet name and public address. Only your public address is shared, and the game never asks for your seed phrase or private key. On an iPhone, Safari does not have wallets built in, so the game offers to open this page inside the Phantom or Solflare app, where it can connect. After connecting, you mark the entry of SOL plus the network fee as paid with Preview Pay, then beat all 3 bosses in the Boss Bounty Daily Draft run, which uses the same pack and bosses as that day's Daily Draft. If you win, Collect shows a free or discounted mint for your wallet. Payment and the mint are still a preview, so no payment or mint is sent yet, and the entry amount is not set yet.</p>
+            <p>Boss Bounty is a preview for now. Your wallet can connect for real: tap Phantom, Solflare, or Backpack, approve the connection in your wallet, and the game shows your wallet name and public address. Only your public address is shared, and the game never asks for your seed phrase or private key. On an iPhone, Safari does not have wallets built in, so the game offers to open this page inside the Phantom or Solflare app, where it can connect. After connecting, you mark the entry of 0.042 SOL plus the Solana network fee as paid with Preview Pay, then try to beat all 3 bosses in the Boss Bounty Daily Draft run, which uses the same pack and boss order as that day's Daily Draft. It is a skill challenge, and clearing all 3 bosses may take a few tries.</p>
+            <ul>
+              <li><strong>Entry:</strong> 0.042 SOL plus the Solana network fee. The entry is not refunded on a loss.</li>
+              <li><strong>Discounted mint:</strong> Beating all 3 bosses earns the heavily discounted mint at 0.175 SOL, half the normal 0.35 SOL price.</li>
+              <li><strong>Free mint:</strong> The free mint goes only to the top score of the day among wallets that beat all 3 bosses. If scores tie, the earlier finish wins.</li>
+              <li><strong>Limit:</strong> One claim per wallet per day. Free mints will have a daily cap, which will be set later.</li>
+              <li><strong>Preview:</strong> Payment and the mint are still a preview, so no payment is taken and no mint is sent yet.</li>
+            </ul>
           </div>
           <div class="faq-section">
             <h4>Is there sound?</h4>

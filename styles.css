@@ -1981,3 +1981,30 @@ img {
   #screen-bounty .bounty-start-btn { padding-top: 8px; padding-bottom: 8px; }
   #screen-bounty .bounty-entry-amount { font-size: 16px; }
 }
+
+.bounty-rules {
+  margin: 10px auto 0;
+  max-width: 400px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  border-radius: 13px;
+  padding: 8px 11px;
+}
+.bounty-rules-head {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent-gold);
+  margin-bottom: 4px;
+}
+.bounty-rules ul { margin: 0; padding-left: 16px; }
+.bounty-rules li { font-size: 11.5px; line-height: 1.35; color: var(--text-main); margin: 2px 0; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .bounty-rules { margin-top: 6px; padding: 6px 9px; max-width: 420px; }
+  .bounty-rules li { font-size: 10.5px; line-height: 1.3; margin: 1px 0; }
+  .bounty-rules-head { margin-bottom: 2px; }
+  #screen-bounty .bounty-title { font-size: 26px; margin: 4px 0 2px; }
+  #screen-bounty .bounty-steps-mini { margin-top: 6px; }
+}
