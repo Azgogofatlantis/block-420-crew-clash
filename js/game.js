@@ -330,6 +330,7 @@
     suppressClickUntil: 0,
     bountyWallet: '',
     bountyPaid: false,
+    bountyRetry: false,
     bountyCollected: false
   };
 
@@ -797,6 +798,16 @@
   }
 
   function startNewRun(mode) {
+    if (mode === 'bounty') {
+      if (!isWalletConnected() || !state.bountyPaid) {
+        state.bountyPaid = false;
+        openBountyScreen();
+        return;
+      }
+      // Each preview entry covers one Boss Bounty run.
+      state.bountyPaid = false;
+      state.bountyRetry = true;
+    }
     window.ClashAudio.unlock();
     window.ClashAudio.select();
     state.mode = mode;
@@ -1292,6 +1303,10 @@
 
   /* ==================== END SCREEN & X SHARE ==================== */
   function finishRun(won) {
+    if (state.mode === 'bounty') {
+      state.bountyPaid = false;
+      state.bountyRetry = true;
+    }
     if (won) window.ClashAudio.victory();
     else window.ClashAudio.defeat();
 
@@ -1604,6 +1619,8 @@
 
   function renderBountySetup() {
     const connected = isWalletConnected();
+    $('bounty-retry-note').classList.toggle('hidden', !state.bountyRetry);
+    screens.bounty.classList.toggle('bounty-retry', state.bountyRetry);
     const name = bountyWalletState.name;
     document.querySelectorAll('.wallet-btn').forEach((btn) => {
       const sel = connected && btn.getAttribute('data-wallet') === name;
@@ -1659,6 +1676,7 @@
     }
     renderBountySetup();
     showScreen('bounty');
+    screens.bounty.scrollTop = 0;
   }
 
   function chooseBountyWallet(name) {
@@ -1825,7 +1843,7 @@
 
     $('btn-share-x').addEventListener('click', shareOnX);
     $('btn-play-again').addEventListener('click', () => {
-      if (state.mode === 'bounty' && !state.bountyPaid) {
+      if (state.mode === 'bounty') {
         openBountyScreen();
         return;
       }
