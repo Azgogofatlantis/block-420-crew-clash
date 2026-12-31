@@ -103,6 +103,23 @@
                 <span class="mode-play-pill play-cyan">PLAY ▶</span>
               </div>
             </button>
+
+            <button id="btn-bounty" class="mode-btn mode-bounty" type="button">
+              <div class="mode-btn-top">
+                <span class="mode-tag tag-pink">BOSS BOUNTY • PREVIEW</span>
+                <span class="mode-date">SOL + network fee</span>
+              </div>
+              <div class="mode-body-row">
+                <div>
+                  <div class="mode-title">Boss Bounty</div>
+                  <div class="mode-meta">
+                    <span>🏆 Beat all 3 bosses</span>
+                    <span>🎁 Mint prize</span>
+                  </div>
+                </div>
+                <span class="mode-play-pill play-pink">PLAY ▶</span>
+              </div>
+            </button>
           </div>
 
           <div class="trait-guide">
@@ -111,6 +128,60 @@
             <div class="guide-item"><span class="g-ico">🐾</span><span><strong>Buddy</strong> +16</span></div>
             <div class="guide-item"><span class="g-ico">😵</span><span><strong>Confuse</strong> -35%</span></div>
           </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ==================== BOSS BOUNTY PREVIEW SCREEN ==================== -->
+    <section id="screen-bounty" class="screen" aria-label="Boss Bounty Preview">
+      <header class="top-utility">
+        <button id="btn-bounty-home" class="pill-btn" type="button">← Home</button>
+        <div class="utility-right">
+          <span class="brand-pill bounty-pill">BOSS BOUNTY • PREVIEW</span>
+        </div>
+      </header>
+
+      <div class="bounty-layout">
+        <div class="bounty-intro">
+          <span class="bounty-preview-badge">PREVIEW ONLY</span>
+          <h2 class="bounty-title">Boss Bounty</h2>
+          <p class="bounty-lead">Beat all 3 bosses in today's Daily Draft run, then Collect a free mint or a heavily discounted mint.</p>
+          <p class="bounty-note">This is a preview. No wallet is connected, no payment is taken, and no mint is sent.</p>
+          <ol class="bounty-steps-mini" aria-hidden="true">
+            <li>Connect wallet</li>
+            <li>Pay SOL + network fee</li>
+            <li>Beat all 3 bosses</li>
+            <li>Collect</li>
+          </ol>
+        </div>
+
+        <div class="bounty-panel">
+          <div class="bounty-step" id="bounty-step-wallet">
+            <div class="bounty-step-head"><span class="bounty-step-num">1</span><span>CONNECT WALLET</span></div>
+            <div class="wallet-choices" role="group" aria-label="Choose a wallet (preview)">
+              <button class="wallet-btn" type="button" data-wallet="Phantom">Phantom</button>
+              <button class="wallet-btn" type="button" data-wallet="Solflare">Solflare</button>
+              <button class="wallet-btn" type="button" data-wallet="Backpack">Backpack</button>
+            </div>
+            <p id="bounty-wallet-status" class="bounty-status">Pick a wallet. The preview does not connect to it or ask for a signature.</p>
+          </div>
+
+          <div class="bounty-step" id="bounty-step-entry">
+            <div class="bounty-step-head"><span class="bounty-step-num">2</span><span>ENTRY</span></div>
+            <div class="bounty-entry-row">
+              <strong class="bounty-entry-amount">SOL + network fee</strong>
+              <span class="bounty-entry-unset">Amount not set yet</span>
+            </div>
+          </div>
+
+          <div class="bounty-step" id="bounty-step-pay">
+            <div class="bounty-step-head"><span class="bounty-step-num">3</span><span>PREVIEW PAYMENT</span></div>
+            <button id="btn-bounty-pay" class="bounty-pay-btn" type="button" disabled>Preview Pay — SOL + network fee</button>
+            <p id="bounty-pay-status" class="bounty-status">Marks the entry as paid for this preview only. No transaction is sent.</p>
+          </div>
+
+          <button id="btn-bounty-start" class="primary-cta bounty-start-btn" type="button" disabled>Start Bounty Run ▶</button>
         </div>
       </div>
     </section>
@@ -297,6 +368,14 @@
               <div id="end-squad-strip" class="end-squad-strip"></div>
             </div>
 
+            <div id="bounty-end-box" class="bounty-end-box hidden">
+              <div id="bounty-win-block" class="hidden">
+                <button id="btn-bounty-collect" class="bounty-collect-btn" type="button">Collect 🎁</button>
+                <p id="bounty-collect-result" class="bounty-collect-result hidden">A free mint or a heavily discounted mint would be sent to your Preview wallet. This is a preview, so nothing is sent.</p>
+              </div>
+              <p id="bounty-loss-note" class="bounty-loss-note hidden">No prize this run. Your preview entry stays marked as paid, so you can try again.</p>
+            </div>
+
             <div class="end-actions">
               <button id="btn-share-x" class="share-x-btn" type="button">Share Squad on X 𝕏</button>
               <div class="end-actions-row">
@@ -337,7 +416,7 @@
           </div>
           <div class="faq-section">
             <h4>How do I start?</h4>
-            <p>Tap PLAY on Daily Draft Clash or Free Draft Clash. On a phone held upright, the game asks you to flip sideways for the widescreen layout. You can still choose Play Portrait Anyway.</p>
+            <p>Tap PLAY on Daily Draft Clash, Free Draft Clash, or Boss Bounty. On a phone held upright, the game asks you to flip sideways for the widescreen layout. You can still choose Play Portrait Anyway.</p>
           </div>
           <div class="faq-section">
             <h4>What's the difference between Daily Draft and Free Draft?</h4>
@@ -412,7 +491,7 @@
           </div>
           <div class="faq-section">
             <h4>Can I win a free or discounted mint?</h4>
-            <p>Not in the current game. A boss bounty that awards a free or discounted mint, with an entry of SOL plus the network fee, has not been built.</p>
+            <p>Boss Bounty is a preview for now. In the preview, you connect a preview wallet, pay an entry of SOL plus the network fee, and beat all 3 bosses in the Boss Bounty Daily Draft run, which uses the same pack and bosses as that day's Daily Draft. If you win, Collect shows a free or discounted mint for your wallet. It is a preview, so no payment or mint is sent yet, and the entry amount is not set yet.</p>
           </div>
           <div class="faq-section">
             <h4>Is there sound?</h4>

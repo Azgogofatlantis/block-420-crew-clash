@@ -327,7 +327,10 @@
     mvpDamage: {},
     combatLog: [],
     holdModalActive: false,
-    suppressClickUntil: 0
+    suppressClickUntil: 0,
+    bountyWallet: '',
+    bountyPaid: false,
+    bountyCollected: false
   };
 
   /* ==================== DOM REFS ==================== */
@@ -336,7 +339,8 @@
     title: $('screen-title'),
     pack: $('screen-pack'),
     battle: $('screen-battle'),
-    end: $('screen-end')
+    end: $('screen-end'),
+    bounty: $('screen-bounty')
   };
 
   function showScreen(name) {
@@ -797,7 +801,7 @@
     window.ClashAudio.select();
     state.mode = mode;
     state.dateKey = getHalifaxDateKey();
-    state.rng = mode === 'daily'
+    state.rng = (mode === 'daily' || mode === 'bounty')
       ? mulberry32(hashString('b420-crew-clash-' + state.dateKey))
       : mulberry32((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
 
@@ -827,7 +831,9 @@
     state.reripMode = false;
     $('pack-mode-pill').textContent = state.mode === 'daily'
       ? 'DAILY • ' + formatShortDate(state.dateKey).toUpperCase()
-      : 'FREE DRAFT';
+      : state.mode === 'bounty'
+        ? 'BOUNTY PREVIEW • ' + formatShortDate(state.dateKey).toUpperCase()
+        : 'FREE DRAFT';
 
     if (context === 'initial') {
       $('pack-heading').textContent = 'Rip Your Squad Pack';
@@ -1297,7 +1303,7 @@
         state.stats.dailyStreak += 1;
         state.stats.lastDailyWin = state.dateKey;
       }
-    } else {
+    } else if (state.mode === 'free') {
       if (state.score > state.stats.freeBest) state.stats.freeBest = state.score;
     }
     saveStats(state.stats);
@@ -1317,10 +1323,15 @@
     if (state.mode === 'daily') {
       if (streakLabel) streakLabel.textContent = 'DAILY STREAK';
       $('end-streak').textContent = state.stats.dailyStreak + ' 🔥';
+    } else if (state.mode === 'bounty') {
+      if (streakLabel) streakLabel.textContent = 'MODE';
+      $('end-streak').textContent = 'BOUNTY';
     } else {
       if (streakLabel) streakLabel.textContent = 'MODE';
       $('end-streak').textContent = 'FREE';
     }
+
+    renderBountyEnd(won);
 
     let mvpCard = state.squad[0];
     let bestVal = -1;
@@ -1357,7 +1368,7 @@
 
     state._lastShareText =
       (won ? '🏆 Cleared' : '🔥 Battled') + ' Block 420 Crew Clash (' +
-      (state.mode === 'daily' ? 'Daily ' + formatShortDate(state.dateKey) : 'Free Draft') + ')!\n' +
+      (state.mode === 'daily' ? 'Daily ' + formatShortDate(state.dateKey) : state.mode === 'bounty' ? 'Boss Bounty Preview ' + formatShortDate(state.dateKey) : 'Free Draft') + ')!\n' +
       '⚔️ Score: ' + state.score + ' | Bosses: ' + bossesDefeated + '/3\n' +
       '⭐ MVP: ' + mvpCard.name + ' (#' + String(mvpCard.n).padStart(3, '0') + ', ' + mvpCard.tier + ')\n' +
       'Rip your own @Stonedchiclets squad: ' + LIVE_URL;
@@ -1372,6 +1383,87 @@
     if (!opened && navigator.clipboard) {
       navigator.clipboard.writeText(text).then(() => showToast('Result copied for X!')).catch(() => {});
     }
+  }
+
+
+  /* ==================== BOSS BOUNTY PREVIEW (no real wallet, payment, or mint) ==================== */
+  function renderBountySetup() {
+    const wallet = state.bountyWallet;
+    document.querySelectorAll('.wallet-btn').forEach((btn) => {
+      btn.classList.toggle('selected', btn.getAttribute('data-wallet') === wallet);
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-wallet') === wallet ? 'true' : 'false');
+    });
+    $('bounty-wallet-status').textContent = wallet
+      ? 'Preview wallet (' + wallet + ') selected. No real wallet is connected.'
+      : 'Pick a wallet. The preview does not connect to it or ask for a signature.';
+
+    const payBtn = $('btn-bounty-pay');
+    payBtn.disabled = !wallet || state.bountyPaid;
+    payBtn.textContent = state.bountyPaid ? 'Preview Entry Paid ✓' : 'Preview Pay — SOL + network fee';
+    payBtn.classList.toggle('paid', state.bountyPaid);
+    $('bounty-pay-status').textContent = state.bountyPaid
+      ? 'Entry marked as paid for this preview only. No SOL was sent.'
+      : wallet
+        ? 'Marks the entry as paid for this preview only. No transaction is sent.'
+        : 'Choose a preview wallet first. No transaction is sent.';
+
+    $('btn-bounty-start').disabled = !state.bountyPaid;
+    $('bounty-step-wallet').classList.toggle('done', Boolean(wallet));
+    $('bounty-step-pay').classList.toggle('done', state.bountyPaid);
+  }
+
+  function openBountyScreen() {
+    window.ClashAudio.unlock();
+    window.ClashAudio.select();
+    renderBountySetup();
+    showScreen('bounty');
+  }
+
+  function choosePreviewWallet(name) {
+    window.ClashAudio.select();
+    state.bountyWallet = name || 'Preview wallet';
+    renderBountySetup();
+  }
+
+  function previewPayBounty() {
+    if (!state.bountyWallet || state.bountyPaid) return;
+    window.ClashAudio.select();
+    state.bountyPaid = true;
+    renderBountySetup();
+  }
+
+  function bountyPrizeText() {
+    return 'A free mint or a heavily discounted mint would be sent to your Preview wallet' +
+      (state.bountyWallet ? ' (' + state.bountyWallet + ')' : '') +
+      '. This is a preview, so nothing is sent.';
+  }
+
+  function renderBountyEnd(won) {
+    const box = $('bounty-end-box');
+    const isBounty = state.mode === 'bounty';
+    state.bountyCollected = false;
+    box.classList.toggle('hidden', !isBounty);
+    screens.end.classList.toggle('bounty-end', isBounty);
+    $('bounty-win-block').classList.toggle('hidden', !(isBounty && won));
+    $('bounty-loss-note').classList.toggle('hidden', !(isBounty && !won));
+    const collectBtn = $('btn-bounty-collect');
+    collectBtn.disabled = false;
+    collectBtn.textContent = 'Collect 🎁';
+    const result = $('bounty-collect-result');
+    result.textContent = bountyPrizeText();
+    result.classList.add('hidden');
+  }
+
+  function collectBountyPreview() {
+    if (state.mode !== 'bounty') return;
+    window.ClashAudio.select();
+    state.bountyCollected = true;
+    const collectBtn = $('btn-bounty-collect');
+    collectBtn.disabled = true;
+    collectBtn.textContent = 'Collected (Preview) ✓';
+    const result = $('bounty-collect-result');
+    result.textContent = bountyPrizeText();
+    result.classList.remove('hidden');
   }
 
   /* ==================== WIRE EVENTS ==================== */
@@ -1397,6 +1489,20 @@
 
     $('btn-daily').addEventListener('click', () => startNewRun('daily'));
     $('btn-free').addEventListener('click', () => startNewRun('free'));
+    $('btn-bounty').addEventListener('click', openBountyScreen);
+    $('btn-bounty-home').addEventListener('click', () => {
+      updateTitleStats();
+      showScreen('title');
+    });
+    document.querySelectorAll('.wallet-btn').forEach((btn) => {
+      btn.addEventListener('click', () => choosePreviewWallet(btn.getAttribute('data-wallet')));
+    });
+    $('btn-bounty-pay').addEventListener('click', previewPayBounty);
+    $('btn-bounty-start').addEventListener('click', () => {
+      if (!state.bountyPaid) return;
+      startNewRun('bounty');
+    });
+    $('btn-bounty-collect').addEventListener('click', collectBountyPreview);
     $('btn-foil-pack').addEventListener('click', ripPackNow);
     $('btn-rerip').addEventListener('click', () => {
       if (state.reripUsed) return;
@@ -1432,7 +1538,13 @@
     });
 
     $('btn-share-x').addEventListener('click', shareOnX);
-    $('btn-play-again').addEventListener('click', () => startNewRun(state.mode));
+    $('btn-play-again').addEventListener('click', () => {
+      if (state.mode === 'bounty' && !state.bountyPaid) {
+        openBountyScreen();
+        return;
+      }
+      startNewRun(state.mode);
+    });
 
     $('btn-close-inspect').addEventListener('click', closeInspector);
     $('btn-faq-title').addEventListener('click', () => {
