@@ -147,7 +147,7 @@
           <span class="bounty-preview-badge">PREVIEW ONLY</span>
           <h2 class="bounty-title">Boss Bounty</h2>
           <p class="bounty-lead">Beat all 3 bosses in today's Daily Draft run, then Collect a free mint or a heavily discounted mint.</p>
-          <p class="bounty-note">This is a preview. No wallet is connected, no payment is taken, and no mint is sent.</p>
+          <p class="bounty-note">Your wallet can connect and share its public address. Payment and the mint are still a preview: no payment is taken, and no mint is sent.</p>
           <ol class="bounty-steps-mini" aria-hidden="true">
             <li>Connect wallet</li>
             <li>Pay SOL + network fee</li>
@@ -159,12 +159,18 @@
         <div class="bounty-panel">
           <div class="bounty-step" id="bounty-step-wallet">
             <div class="bounty-step-head"><span class="bounty-step-num">1</span><span>CONNECT WALLET</span></div>
-            <div class="wallet-choices" role="group" aria-label="Choose a wallet (preview)">
+            <div class="wallet-choices" id="bounty-wallet-choices" role="group" aria-label="Connect a wallet">
               <button class="wallet-btn" type="button" data-wallet="Phantom">Phantom</button>
               <button class="wallet-btn" type="button" data-wallet="Solflare">Solflare</button>
               <button class="wallet-btn" type="button" data-wallet="Backpack">Backpack</button>
             </div>
-            <p id="bounty-wallet-status" class="bounty-status">Pick a wallet. The preview does not connect to it or ask for a signature.</p>
+            <div id="bounty-wallet-connected" class="bounty-wallet-connected hidden">
+              <span id="bounty-wallet-connected-label" class="bounty-wallet-connected-label"></span>
+              <button id="btn-bounty-disconnect" class="bounty-disconnect-btn" type="button">Disconnect</button>
+            </div>
+            <div id="bounty-wallet-open" class="bounty-wallet-open hidden"></div>
+            <p id="bounty-wallet-status" class="bounty-status" role="status">Tap Phantom, Solflare, or Backpack to connect. Only your public address is shared.</p>
+            <p class="bounty-safety">Boss Bounty never asks for your seed phrase or private key.</p>
           </div>
 
           <div class="bounty-step" id="bounty-step-entry">
@@ -371,7 +377,7 @@
             <div id="bounty-end-box" class="bounty-end-box hidden">
               <div id="bounty-win-block" class="hidden">
                 <button id="btn-bounty-collect" class="bounty-collect-btn" type="button">Collect 🎁</button>
-                <p id="bounty-collect-result" class="bounty-collect-result hidden">A free mint or a heavily discounted mint would be sent to your Preview wallet. This is a preview, so nothing is sent.</p>
+                <p id="bounty-collect-result" class="bounty-collect-result hidden">A free mint or a heavily discounted mint would be sent to your connected wallet. This is a preview, so nothing is sent.</p>
               </div>
               <p id="bounty-loss-note" class="bounty-loss-note hidden">No prize this run. Your preview entry stays marked as paid, so you can try again.</p>
             </div>
@@ -491,7 +497,7 @@
           </div>
           <div class="faq-section">
             <h4>Can I win a free or discounted mint?</h4>
-            <p>Boss Bounty is a preview for now. In the preview, you connect a preview wallet, pay an entry of SOL plus the network fee, and beat all 3 bosses in the Boss Bounty Daily Draft run, which uses the same pack and bosses as that day's Daily Draft. If you win, Collect shows a free or discounted mint for your wallet. It is a preview, so no payment or mint is sent yet, and the entry amount is not set yet.</p>
+            <p>Boss Bounty is a preview for now. Your wallet can connect for real: tap Phantom, Solflare, or Backpack, approve the connection in your wallet, and the game shows your wallet name and public address. Only your public address is shared, and the game never asks for your seed phrase or private key. On an iPhone, Safari does not have wallets built in, so the game offers to open this page inside the Phantom or Solflare app, where it can connect. After connecting, you mark the entry of SOL plus the network fee as paid with Preview Pay, then beat all 3 bosses in the Boss Bounty Daily Draft run, which uses the same pack and bosses as that day's Daily Draft. If you win, Collect shows a free or discounted mint for your wallet. Payment and the mint are still a preview, so no payment or mint is sent yet, and the entry amount is not set yet.</p>
           </div>
           <div class="faq-section">
             <h4>Is there sound?</h4>

@@ -1896,3 +1896,88 @@ img {
   #screen-end.bounty-end .share-x-btn { padding: 7px 12px; }
   #screen-end.bounty-end .end-actions .primary-cta, #screen-end.bounty-end .end-actions .secondary-cta { padding: 7px 12px; }
 }
+
+/* Boss Bounty real wallet connect */
+.bounty-wallet-connected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.14);
+}
+.bounty-wallet-connected.hidden, .bounty-wallet-open.hidden { display: none; }
+.bounty-wallet-connected-label {
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #d1fae5;
+  overflow-wrap: anywhere;
+}
+.bounty-disconnect-btn {
+  flex: 0 0 auto;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+.bounty-wallet-open {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.bounty-open-intro, .bounty-open-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+.bounty-open-link {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  border: 1.5px solid rgba(244, 114, 182, 0.55);
+  border-radius: 11px;
+  padding: 8px 6px;
+  font-family: 'Fredoka', 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  background: rgba(244, 114, 182, 0.18);
+}
+.bounty-open-link.highlight { border-color: #f9a8d4; box-shadow: 0 0 12px rgba(244, 114, 182, 0.45); }
+.bounty-safety { margin: 5px 0 0; font-size: 10.5px; line-height: 1.3; color: var(--text-dim); opacity: 0.85; }
+.wallet-btn:disabled { opacity: 0.6; cursor: progress; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .bounty-wallet-connected { margin-top: 5px; padding: 4px 6px 4px 8px; }
+  .bounty-wallet-open { margin-top: 5px; gap: 5px; }
+  .bounty-open-link { padding: 6px; font-size: 13px; }
+  .bounty-safety { margin-top: 3px; }
+}
+#bounty-wallet-status:empty { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-bounty .bounty-layout { gap: 12px; margin-top: 0; }
+  #screen-bounty .bounty-panel { gap: 5px; padding: 7px 10px; }
+  #screen-bounty .bounty-step { padding: 5px 9px; }
+  #screen-bounty .bounty-step-head { margin-bottom: 3px; }
+  #screen-bounty .wallet-btn { padding: 5px 6px; }
+  #screen-bounty .bounty-status { margin-top: 3px; }
+  #screen-bounty .bounty-safety { margin-top: 2px; }
+  #screen-bounty .bounty-wallet-connected { margin-top: 4px; padding: 3px 6px 3px 8px; }
+  #screen-bounty .bounty-disconnect-btn { padding: 3px 9px; }
+  #screen-bounty .bounty-wallet-open { margin-top: 4px; gap: 4px; }
+  #screen-bounty .bounty-open-link { padding: 5px; font-size: 13px; }
+  #screen-bounty .bounty-pay-btn { padding-top: 7px; padding-bottom: 7px; }
+  #screen-bounty .bounty-start-btn { padding-top: 8px; padding-bottom: 8px; }
+  #screen-bounty .bounty-entry-amount { font-size: 16px; }
+}

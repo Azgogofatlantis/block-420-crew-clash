@@ -1386,55 +1386,340 @@
   }
 
 
-  /* ==================== BOSS BOUNTY PREVIEW (no real wallet, payment, or mint) ==================== */
-  function renderBountySetup() {
-    const wallet = state.bountyWallet;
-    document.querySelectorAll('.wallet-btn').forEach((btn) => {
-      btn.classList.toggle('selected', btn.getAttribute('data-wallet') === wallet);
-      btn.setAttribute('aria-pressed', btn.getAttribute('data-wallet') === wallet ? 'true' : 'false');
+  /* ==================== BOSS BOUNTY (real wallet connect; payment and mint are preview only) ==================== */
+  const WALLET_NAMES = ['Phantom', 'Solflare', 'Backpack'];
+  const WALLET_STD = [];
+  const bountyWalletState = {
+    connecting: false,
+    kind: null,
+    name: '',
+    address: '',
+    provider: null,
+    std: null,
+    message: '',
+    openFor: null
+  };
+
+  function registerWalletStandard() {
+    function onRegister() {
+      [].slice.call(arguments).forEach((w) => {
+        if (w && typeof w === 'object' && WALLET_STD.indexOf(w) < 0) WALLET_STD.push(w);
+      });
+      return function () {};
+    }
+    const api = Object.freeze({ register: onRegister });
+    try {
+      window.addEventListener('wallet-standard:register-wallet', (e) => {
+        try { if (e && typeof e.detail === 'function') e.detail(api); } catch (x) {}
+      });
+      window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: api }));
+    } catch (e) {}
+  }
+
+  function allowedWalletName(n) {
+    const s = String(n || '').toLowerCase();
+    return WALLET_NAMES.filter((a) => s === a.toLowerCase() || s.indexOf(a.toLowerCase()) === 0)[0] || null;
+  }
+
+  function stdWalletOk(w) {
+    try {
+      const f = w.features || {};
+      return (w.chains || []).some((c) => c === 'solana:mainnet') &&
+        f['standard:connect'] && typeof f['standard:connect'].connect === 'function';
+    } catch (e) { return false; }
+  }
+
+  function walletList() {
+    const out = [];
+    const have = {};
+    WALLET_STD.forEach((w) => {
+      const nm = allowedWalletName(w.name);
+      if (nm && !have[nm] && stdWalletOk(w)) { have[nm] = 1; out.push({ kind: nm.toLowerCase(), name: nm, std: w }); }
     });
-    $('bounty-wallet-status').textContent = wallet
-      ? 'Preview wallet (' + wallet + ') selected. No real wallet is connected.'
-      : 'Pick a wallet. The preview does not connect to it or ask for a signature.';
+    try { const ph = window.phantom && window.phantom.solana; if (!have.Phantom && ph && ph.isPhantom) out.push({ kind: 'phantom', name: 'Phantom', p: ph }); } catch (e) {}
+    try { const sf = window.solflare; if (!have.Solflare && sf && sf.isSolflare) out.push({ kind: 'solflare', name: 'Solflare', p: sf }); } catch (e) {}
+    try { const bp = window.backpack; if (!have.Backpack && bp && bp.isBackpack) out.push({ kind: 'backpack', name: 'Backpack', p: bp }); } catch (e) {}
+    return out;
+  }
+
+  function isMobileBrowser() {
+    return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  }
+
+  function fromWalletDeepLink() {
+    try { return new URLSearchParams(location.search).get('wallet') === '1'; } catch (e) { return false; }
+  }
+
+  function walletDeepLink(base) {
+    const u = new URL(location.href);
+    u.hash = '';
+    u.searchParams.delete('fresh');
+    u.searchParams.set('wallet', '1');
+    return base + encodeURIComponent(u.href) + '?ref=' + encodeURIComponent(location.origin);
+  }
+
+  function shortWalletAddress(pk) {
+    return pk && pk.length > 12 ? pk.slice(0, 4) + '…' + pk.slice(-4) : (pk || '');
+  }
+
+  function walletRejected(e) {
+    const c = e && (e.code || (e.error && e.error.code));
+    return c === 4001 || /reject|denied|cancel|declin/i.test(String((e && (e.message || e)) || ''));
+  }
+
+  function keyToString(pk) {
+    if (!pk) return '';
+    if (typeof pk === 'string') return pk;
+    if (typeof pk.toBase58 === 'function') return pk.toBase58();
+    return String(pk.toString ? pk.toString() : pk);
+  }
+
+  function isWalletConnected() {
+    return Boolean(bountyWalletState.address);
+  }
+
+  function clearWalletConnection() {
+    bountyWalletState.kind = null;
+    bountyWalletState.name = '';
+    bountyWalletState.address = '';
+    bountyWalletState.provider = null;
+    bountyWalletState.std = null;
+    state.bountyWallet = '';
+    state.bountyPaid = false;
+  }
+
+  function listenWallet(x) {
+    const p = x.p;
+    if (!p || typeof p.on !== 'function') return;
+    try {
+      p.on('disconnect', () => {
+        if (bountyWalletState.provider !== p) return;
+        clearWalletConnection();
+        bountyWalletState.message = 'Wallet disconnected.';
+        renderBountySetup();
+      });
+    } catch (e) {}
+    try {
+      p.on('accountChanged', (pk) => {
+        if (bountyWalletState.provider !== p) return;
+        const k = keyToString(pk);
+        if (!k) {
+          clearWalletConnection();
+          bountyWalletState.message = 'Wallet disconnected.';
+        } else {
+          bountyWalletState.address = k;
+          state.bountyWallet = bountyWalletState.name;
+        }
+        renderBountySetup();
+      });
+    } catch (e) {}
+  }
+
+  function connectBountyWallet(x, fromDeep) {
+    if (bountyWalletState.connecting) return Promise.resolve();
+    if (isWalletConnected()) {
+      if (bountyWalletState.kind === x.kind) return Promise.resolve();
+      // Switching wallets: drop the current one first.
+      disconnectBountyWallet(true, true);
+    }
+    bountyWalletState.connecting = true;
+    bountyWalletState.message = 'Approve the connection in ' + x.name + '…';
+    bountyWalletState.openFor = null;
+    renderBountySetup();
+
+    const done = (pk) => {
+      const k = keyToString(pk);
+      if (!k) throw new Error('no public key');
+      bountyWalletState.connecting = false;
+      bountyWalletState.kind = x.kind;
+      bountyWalletState.name = x.name;
+      bountyWalletState.address = k;
+      bountyWalletState.provider = x.p || null;
+      bountyWalletState.std = x.std || null;
+      state.bountyWallet = x.name;
+      bountyWalletState.message = '';
+      listenWallet(x);
+      window.ClashAudio.select();
+      renderBountySetup();
+    };
+    const fail = (e) => {
+      bountyWalletState.connecting = false;
+      clearWalletConnection();
+      bountyWalletState.message = walletRejected(e)
+        ? 'Connection cancelled in ' + x.name + '. No wallet is connected.'
+        : 'Could not connect ' + x.name + '. No wallet is connected. Try again.';
+      renderBountySetup();
+    };
+
+    let r;
+    if (x.std) {
+      try { r = x.std.features['standard:connect'].connect(); } catch (e) { fail(e); return Promise.resolve(); }
+      return Promise.resolve(r).then((res) => {
+        const accs = (res && res.accounts) || x.std.accounts || [];
+        const acc = accs.filter((a) => a && (!a.chains || a.chains.indexOf('solana:mainnet') >= 0))[0] || accs[0];
+        done(acc && acc.address);
+      }).catch(fail);
+    }
+    try { r = x.p.connect(); } catch (e) { fail(e); return Promise.resolve(); }
+    return Promise.resolve(r).then((res) => { done((res && res.publicKey) || x.p.publicKey); }).catch(fail);
+  }
+
+  function disconnectBountyWallet(silent) {
+    const p = bountyWalletState.provider;
+    const sw = bountyWalletState.std;
+    const wasPaid = state.bountyPaid;
+    clearWalletConnection();
+    bountyWalletState.connecting = false;
+    bountyWalletState.openFor = null;
+    if (!silent) {
+      bountyWalletState.message = 'Disconnected.' + (wasPaid ? ' The preview entry was reset.' : '');
+      window.ClashAudio.select();
+    }
+    renderBountySetup();
+    if (sw) { try { const dc = sw.features['standard:disconnect']; if (dc && typeof dc.disconnect === 'function') Promise.resolve(dc.disconnect()).catch(() => {}); } catch (e) {} }
+    if (p && typeof p.disconnect === 'function') { try { Promise.resolve(p.disconnect()).catch(() => {}); } catch (e) {} }
+  }
+
+  function renderOpenInWallet(container, tappedName) {
+    container.textContent = '';
+    const intro = document.createElement('p');
+    intro.className = 'bounty-open-intro';
+    intro.textContent = 'On a phone, wallets connect inside their own app. Open this page in your wallet app to connect:';
+    container.appendChild(intro);
+    [['Solflare', 'https://solflare.com/ul/v1/browse/'], ['Phantom', 'https://phantom.app/ul/browse/']].forEach(([name, base]) => {
+      const a = document.createElement('a');
+      a.className = 'bounty-open-link' + (tappedName === name ? ' highlight' : '');
+      a.href = walletDeepLink(base);
+      a.rel = 'noopener noreferrer';
+      a.textContent = 'Open in ' + name;
+      a.setAttribute('data-wallet-open', name);
+      container.appendChild(a);
+    });
+    const bp = document.createElement('p');
+    bp.className = 'bounty-open-note';
+    bp.textContent = 'Backpack has no reliable link to open a page inside its app. Use the Backpack extension on desktop instead.';
+    container.appendChild(bp);
+  }
+
+  function renderBountySetup() {
+    const connected = isWalletConnected();
+    const name = bountyWalletState.name;
+    document.querySelectorAll('.wallet-btn').forEach((btn) => {
+      const sel = connected && btn.getAttribute('data-wallet') === name;
+      btn.classList.toggle('selected', sel);
+      btn.setAttribute('aria-pressed', sel ? 'true' : 'false');
+      btn.disabled = bountyWalletState.connecting;
+    });
+
+    const connBox = $('bounty-wallet-connected');
+    connBox.classList.toggle('hidden', !connected);
+    $('bounty-wallet-connected-label').textContent = connected
+      ? 'Connected: ' + name + ' · ' + shortWalletAddress(bountyWalletState.address)
+      : '';
+
+    const openBox = $('bounty-wallet-open');
+    const showOpen = !connected && Boolean(bountyWalletState.openFor);
+    openBox.classList.toggle('hidden', !showOpen);
+    if (showOpen) renderOpenInWallet(openBox, bountyWalletState.openFor === 'any' ? null : bountyWalletState.openFor);
+
+    const status = $('bounty-wallet-status');
+    if (showOpen && !bountyWalletState.message) {
+      status.textContent = '';
+    } else if (showOpen && bountyWalletState.openFor !== 'any' && /not available in this phone browser/.test(bountyWalletState.message)) {
+      status.textContent = 'No wallet is connected.';
+    } else if (bountyWalletState.message) {
+      status.textContent = bountyWalletState.message;
+    } else if (connected) {
+      status.textContent = 'Connected to ' + name + '. Only your public address is shared. Payment and the mint are still a preview.';
+    } else {
+      status.textContent = 'Tap Phantom, Solflare, or Backpack to connect. Only your public address is shared.';
+    }
 
     const payBtn = $('btn-bounty-pay');
-    payBtn.disabled = !wallet || state.bountyPaid;
+    payBtn.disabled = !connected || state.bountyPaid;
     payBtn.textContent = state.bountyPaid ? 'Preview Entry Paid ✓' : 'Preview Pay — SOL + network fee';
     payBtn.classList.toggle('paid', state.bountyPaid);
     $('bounty-pay-status').textContent = state.bountyPaid
       ? 'Entry marked as paid for this preview only. No SOL was sent.'
-      : wallet
+      : connected
         ? 'Marks the entry as paid for this preview only. No transaction is sent.'
-        : 'Choose a preview wallet first. No transaction is sent.';
+        : 'Connect a wallet first. No transaction is sent.';
 
-    $('btn-bounty-start').disabled = !state.bountyPaid;
-    $('bounty-step-wallet').classList.toggle('done', Boolean(wallet));
+    $('btn-bounty-start').disabled = !(connected && state.bountyPaid);
+    $('bounty-step-wallet').classList.toggle('done', connected);
     $('bounty-step-pay').classList.toggle('done', state.bountyPaid);
   }
 
   function openBountyScreen() {
     window.ClashAudio.unlock();
     window.ClashAudio.select();
+    if (!isWalletConnected() && !bountyWalletState.openFor && isMobileBrowser() && !walletList().length) {
+      bountyWalletState.openFor = 'any';
+    }
     renderBountySetup();
     showScreen('bounty');
   }
 
-  function choosePreviewWallet(name) {
+  function chooseBountyWallet(name) {
+    if (bountyWalletState.connecting) return;
     window.ClashAudio.select();
-    state.bountyWallet = name || 'Preview wallet';
+    const hit = walletList().filter((x) => x.name === name)[0];
+    if (hit) {
+      connectBountyWallet(hit, false);
+      return;
+    }
+    if (isWalletConnected()) {
+      bountyWalletState.message = name + ' is not available in this browser. You are still connected to ' + bountyWalletState.name + '.';
+      renderBountySetup();
+      return;
+    }
+    if (isMobileBrowser()) {
+      bountyWalletState.openFor = name;
+      bountyWalletState.message = name === 'Backpack'
+        ? 'Backpack is not available in this phone browser, and Backpack has no reliable link to open a page inside its app. No wallet is connected.'
+        : name + ' is not available in this phone browser. Open this page in the ' + name + ' app to connect. No wallet is connected.';
+    } else {
+      bountyWalletState.openFor = null;
+      bountyWalletState.message = 'The ' + name + ' wallet extension is not installed in this browser. Install the ' + name + ' extension, then reload this page. No wallet is connected.';
+    }
     renderBountySetup();
   }
 
+  function autoConnectFromDeepLink() {
+    if (!fromWalletDeepLink()) return;
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete('wallet');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+    showScreen('bounty');
+    let tries = 0;
+    (function look() {
+      if (isWalletConnected() || bountyWalletState.connecting) return;
+      const list = walletList();
+      if (list.length) {
+        bountyWalletState.openFor = null;
+        connectBountyWallet(list[0], true);
+        return;
+      }
+      if (++tries < 15) { setTimeout(look, 200); return; }
+      bountyWalletState.message = 'No wallet was found in this browser, so nothing is connected. Open this page inside the Phantom or Solflare app.';
+      if (isMobileBrowser()) bountyWalletState.openFor = 'any';
+      renderBountySetup();
+    })();
+  }
+
   function previewPayBounty() {
-    if (!state.bountyWallet || state.bountyPaid) return;
+    if (!isWalletConnected() || state.bountyPaid) return;
     window.ClashAudio.select();
     state.bountyPaid = true;
     renderBountySetup();
   }
 
   function bountyPrizeText() {
-    return 'A free mint or a heavily discounted mint would be sent to your Preview wallet' +
-      (state.bountyWallet ? ' (' + state.bountyWallet + ')' : '') +
+    return 'A free mint or a heavily discounted mint would be sent to your connected wallet' +
+      (isWalletConnected() ? ' (' + bountyWalletState.name + ' ' + shortWalletAddress(bountyWalletState.address) + ')' : '') +
       '. This is a preview, so nothing is sent.';
   }
 
@@ -1495,8 +1780,9 @@
       showScreen('title');
     });
     document.querySelectorAll('.wallet-btn').forEach((btn) => {
-      btn.addEventListener('click', () => choosePreviewWallet(btn.getAttribute('data-wallet')));
+      btn.addEventListener('click', () => chooseBountyWallet(btn.getAttribute('data-wallet')));
     });
+    $('btn-bounty-disconnect').addEventListener('click', () => disconnectBountyWallet(false));
     $('btn-bounty-pay').addEventListener('click', previewPayBounty);
     $('btn-bounty-start').addEventListener('click', () => {
       if (!state.bountyPaid) return;
@@ -1559,5 +1845,7 @@
     $('inspect-backdrop').addEventListener('click', closeInspector);
   }
 
+  registerWalletStandard();
   init();
+  autoConnectFromDeepLink();
 })();
