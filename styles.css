@@ -2052,3 +2052,54 @@ img {
   #screen-bounty.bounty-retry .bounty-pay-btn { padding-top: 5px; padding-bottom: 5px; }
   #screen-bounty.bounty-retry .bounty-start-btn { padding-top: 6px; padding-bottom: 6px; }
 }
+
+/* Boss Bounty free-mint threshold: keep mobile setup and prize details on screen */
+.bounty-rules #bounty-free-mint-threshold strong { color: #fff4cc; font-weight: 700; }
+
+@media (max-width: 739px) and (orientation: portrait) {
+  #screen-bounty:not(.bounty-retry) .bounty-layout { flex: 1 0 auto; justify-content: safe center; gap: 8px; margin-top: 4px; }
+  #screen-bounty:not(.bounty-retry) .bounty-preview-badge { padding: 2px 8px; }
+  #screen-bounty:not(.bounty-retry) .bounty-title { font-size: 27px; margin: 4px 0 2px; }
+  #screen-bounty:not(.bounty-retry) .bounty-note { margin-top: 4px; }
+  #screen-bounty:not(.bounty-retry) .bounty-steps-mini { margin-top: 6px; gap: 4px; }
+  #screen-bounty:not(.bounty-retry) .bounty-rules { margin-top: 6px; padding: 6px 10px; }
+  #screen-bounty:not(.bounty-retry) .bounty-panel { gap: 6px; padding: 9px; }
+  #screen-bounty:not(.bounty-retry) .bounty-panel > * { flex-shrink: 0; }
+  #screen-bounty:not(.bounty-retry) .bounty-step { padding: 6px 10px; }
+  #screen-bounty:not(.bounty-retry) .bounty-step-head { margin-bottom: 4px; }
+  #screen-bounty:not(.bounty-retry) .wallet-btn { padding-top: 6px; padding-bottom: 6px; }
+  #screen-bounty:not(.bounty-retry) .bounty-status { margin-top: 3px; }
+  #screen-bounty:not(.bounty-retry) .bounty-safety { margin-top: 3px; }
+  #screen-bounty:not(.bounty-retry) #bounty-step-entry { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #screen-bounty:not(.bounty-retry) #bounty-step-entry .bounty-step-head { margin-bottom: 0; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-bounty { overflow-y: auto; }
+  #screen-bounty .bounty-layout { grid-template-columns: 1.08fr 1fr; }
+  #screen-bounty .bounty-rules { max-width: none; }
+  #screen-bounty:not(.bounty-retry) .bounty-preview-badge { padding: 2px 8px; }
+  #screen-bounty:not(.bounty-retry) .bounty-title { font-size: 23px; margin: 2px 0; }
+  #screen-bounty:not(.bounty-retry) .bounty-note { margin-top: 4px; font-size: 11px; }
+  #screen-bounty:not(.bounty-retry) .bounty-steps-mini { margin-top: 5px; gap: 3px; }
+  #screen-bounty:not(.bounty-retry) .bounty-steps-mini li { font-size: 10px; padding: 2px 5px; }
+
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 6px 14px;
+    align-items: center;
+  }
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .end-right { display: contents; }
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .end-left { grid-column: 1; grid-row: 1; margin-bottom: 4px; }
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .mvp-box { grid-column: 1; grid-row: 2; margin: 0; }
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .squad-recap-wrap { grid-column: 1; grid-row: 3; margin: 0; }
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .bounty-end-box { grid-column: 2; grid-row: 1 / span 2; align-self: end; margin: 0; }
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .end-actions { grid-column: 2; grid-row: 3; align-self: start; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .end-title { font-size: 25px; margin: 4px 0 2px; }
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .end-subtitle { margin-bottom: 6px; }
+  #screen-end.bounty-end .end-layout:has(#bounty-collect-result:not(.hidden)) .end-stat { padding: 5px 6px; }
+}

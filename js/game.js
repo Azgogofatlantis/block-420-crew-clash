@@ -1736,7 +1736,7 @@
   }
 
   function bountyPrizeText() {
-    return 'Beating all 3 bosses earns the heavily discounted mint at 0.175 SOL (half of 0.35 SOL). The free mint goes only to the top score of the day among wallets that beat all 3 bosses, and the earlier finish wins a tie. One claim per wallet per day. Your connected wallet' +
+    return 'Beating all 3 bosses earns the heavily discounted mint at 0.175 SOL (half of 0.35 SOL). The free mint goes only to the top score of the day among wallets that beat all 3 bosses, and the earlier finish wins a tie. The day\'s free mint will only be awarded when that day\'s Boss Bounty entries add up to at least 0.35 SOL (9 paid tries at 0.042 SOL each). If there are fewer than 9 paid tries that day, no free mint goes out, and the top score among wallets that beat all 3 bosses still gets the heavily discounted mint at 0.175 SOL. One claim per wallet per day. Your connected wallet' +
       (isWalletConnected() ? ' (' + bountyWalletState.name + ' ' + shortWalletAddress(bountyWalletState.address) + ')' : '') +
       ' would be checked for this. This is a preview, so nothing is sent.';
   }
