@@ -147,7 +147,7 @@
           <span class="bounty-preview-badge">PREVIEW ONLY</span>
           <h2 class="bounty-title">Boss Bounty</h2>
           <p id="bounty-retry-note" class="bounty-retry-note hidden">Each new Boss Bounty try needs another entry of 0.042 SOL plus the network fee. The same day keeps the same pack and bosses, so another try only helps if you play differently: change your card order, rewards, or re-rip.</p>
-          <p class="bounty-lead">Beat all 3 bosses in today's Daily Draft run, then Collect a free mint or a heavily discounted mint.</p>
+          <p class="bounty-lead">Beat all 3 bosses in today's Daily Draft run. The top score can earn a free mint, and the next 3 scores can earn a heavily discounted mint.</p>
           <p class="bounty-note">Your wallet can connect and share its public address. Payment and the mint are still a preview: no payment is taken, and no mint is sent.</p>
           <ol class="bounty-steps-mini" aria-hidden="true">
             <li>Connect wallet</li>
@@ -159,9 +159,9 @@
             <div class="bounty-rules-head">BOUNTY RULES</div>
             <ul>
               <li>Entry: 0.042 SOL plus the Solana network fee for each Boss Bounty try.</li>
-              <li>Beat all 3 bosses to earn the heavily discounted mint at 0.175 SOL, half the normal 0.35 SOL price.</li>
+              <li>The heavily discounted mint at 0.175 SOL, half the normal 0.35 SOL price, goes only to the next 3 scores of the day among wallets that beat all 3 bosses, after the top score. Other wallets that beat all 3 bosses do not get a discount.</li>
               <li>The free mint goes only to the top score of the day among wallets that beat all 3 bosses. If scores tie, the earlier finish wins.</li>
-              <li id="bounty-free-mint-threshold"><strong>The day's free mint will only be awarded when that day's Boss Bounty entries add up to at least 0.35 SOL (9 paid tries at 0.042 SOL each). If there are fewer than 9 paid tries that day, no free mint goes out, and the top score among wallets that beat all 3 bosses still gets the heavily discounted mint at 0.175 SOL.</strong></li>
+              <li id="bounty-free-mint-threshold"><strong>The day's free mint will only be awarded when that day's Boss Bounty entries add up to at least 0.35 SOL (9 paid tries at 0.042 SOL each). If there are fewer than 9 paid tries that day, no free mint goes out, and the top score among wallets that beat all 3 bosses gets the heavily discounted mint at 0.175 SOL instead. The next 3 scores after that can still get the discounted mint.</strong></li>
               <li>One claim per wallet per day. The entry is not refunded on a loss.</li>
               <li>A skill challenge: everyone gets the same Daily Draft pack and boss order that day.</li>
               <li>Free mints will have a daily cap, which will be set later.</li>
@@ -389,7 +389,7 @@
             <div id="bounty-end-box" class="bounty-end-box hidden">
               <div id="bounty-win-block" class="hidden">
                 <button id="btn-bounty-collect" class="bounty-collect-btn" type="button">Collect 🎁</button>
-                <p id="bounty-collect-result" class="bounty-collect-result hidden">Beating all 3 bosses earns the heavily discounted mint at 0.175 SOL (half of 0.35 SOL). The free mint goes only to the top score of the day among wallets that beat all 3 bosses, and the earlier finish wins a tie. The day's free mint will only be awarded when that day's Boss Bounty entries add up to at least 0.35 SOL (9 paid tries at 0.042 SOL each). If there are fewer than 9 paid tries that day, no free mint goes out, and the top score among wallets that beat all 3 bosses still gets the heavily discounted mint at 0.175 SOL. One claim per wallet per day. This is a preview, so nothing is sent.</p>
+                <p id="bounty-collect-result" class="bounty-collect-result hidden">The free mint goes only to the top score of the day among wallets that beat all 3 bosses, and the earlier finish wins a tie. The day's free mint will only be awarded when that day's Boss Bounty entries add up to at least 0.35 SOL (9 paid tries at 0.042 SOL each). The heavily discounted mint at 0.175 SOL (half of 0.35 SOL) goes only to the next 3 scores of the day among wallets that beat all 3 bosses. If there are fewer than 9 paid tries that day, no free mint goes out, and the top score gets the heavily discounted mint at 0.175 SOL instead. Other wallets that beat all 3 bosses do not get a discount. One claim per wallet per day. This is a preview, so nothing is sent.</p>
               </div>
               <p id="bounty-loss-note" class="bounty-loss-note hidden">No prize this run. The entry is not refunded on a loss. This is a preview, so no payment was taken, and you can try again.</p>
             </div>
@@ -512,8 +512,8 @@
             <p>Boss Bounty is a preview for now. Your wallet can connect for real: tap Phantom, Solflare, or Backpack, approve the connection in your wallet, and the game shows your wallet name and public address. Only your public address is shared, and the game never asks for your seed phrase or private key. On an iPhone, Safari does not have wallets built in, so the game offers to open this page inside the Phantom or Solflare app, where it can connect. After connecting, you mark the entry of 0.042 SOL plus the Solana network fee as paid with Preview Pay, then try to beat all 3 bosses in the Boss Bounty Daily Draft run, which uses the same pack and boss order as that day's Daily Draft. It is a skill challenge, and clearing all 3 bosses may take a few tries.</p>
             <ul>
               <li><strong>Entry:</strong> 0.042 SOL plus the Solana network fee. Each Boss Bounty try needs its own entry. The entry is not refunded on a loss.</li>
-              <li><strong>Discounted mint:</strong> Beating all 3 bosses earns the heavily discounted mint at 0.175 SOL, half the normal 0.35 SOL price.</li>
-              <li><strong>Free mint:</strong> The free mint goes only to the top score of the day among wallets that beat all 3 bosses. If scores tie, the earlier finish wins. The day's free mint will only be awarded when that day's Boss Bounty entries add up to at least 0.35 SOL (9 paid tries at 0.042 SOL each). If there are fewer than 9 paid tries that day, no free mint goes out, and the top score among wallets that beat all 3 bosses still gets the heavily discounted mint at 0.175 SOL.</li>
+              <li><strong>Discounted mint:</strong> The heavily discounted mint at 0.175 SOL, half the normal 0.35 SOL price, goes only to the next 3 scores of the day among wallets that beat all 3 bosses, after the top score. Other wallets that beat all 3 bosses do not get a discount.</li>
+              <li><strong>Free mint:</strong> The free mint goes only to the top score of the day among wallets that beat all 3 bosses. If scores tie, the earlier finish wins. The day's free mint will only be awarded when that day's Boss Bounty entries add up to at least 0.35 SOL (9 paid tries at 0.042 SOL each). If there are fewer than 9 paid tries that day, no free mint goes out, and the top score among wallets that beat all 3 bosses gets the heavily discounted mint at 0.175 SOL instead. The next 3 scores after that can still get the discounted mint.</li>
               <li><strong>Limit:</strong> One claim per wallet per day. Free mints will have a daily cap, which will be set later.</li>
               <li><strong>Preview:</strong> Payment and the mint are still a preview, so no payment is taken and no mint is sent yet.</li>
             </ul>
